@@ -41,6 +41,12 @@ public class RooscapeClientTest {
 	}
 
 	@Test
+	public void anAccountsSyncedSettingNeverShowsTheTab() {
+		AcademySettings.take(java.util.Collections.singletonMap("Co-pilot tab", 1));
+		assertFalse(AcademyCopilot.shown);
+	}
+
+	@Test
 	public void noCopilotTabOrSettingsAndNoCopilotFill() {
 		assertFalse(AcademyCopilot.shown);
 		assertFalse(AcademyCopilot.on());
