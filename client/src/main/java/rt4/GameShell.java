@@ -739,10 +739,11 @@ public abstract class GameShell extends Applet implements Runnable, FocusListene
                 frame.setTitle(title);
         }
 
-        /** academy: "OSRS Academy - Express - Zander", as RuneLite's "RuneLite - Zander"; a home build adds its host. */
+        /** academy: "OSRS Academy - Express - Zander", as RuneLite's "RuneLite - Zander"; a home build adds its host.
+         *  Rooscape: "Rooscape - Zander": the one world is named Rooscape too, so a world of that name is not repeated. */
         static String windowTitle(String world, String host, String player) {
-            String title = "OSRS Academy";
-            if (world != null && !world.isEmpty())
+            String title = "Rooscape";
+            if (world != null && !world.isEmpty() && !world.equalsIgnoreCase(title))
                 title += " - " + world;
             if (host != null && !host.isEmpty())
                 title += " (" + host + ")";
