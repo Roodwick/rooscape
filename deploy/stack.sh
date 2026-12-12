@@ -316,7 +316,8 @@ up_world() {
   fi
   # the RL services (services.yml) on this world's network, where its Group Finder and bots reach them by name
   on "for s in rlfight rlseats rlarena ladderbots; do docker network connect academy-${w}_default \$s >/dev/null 2>&1 || true; done"
-  if [ "$host" != local ]; then   # a host that runs the worlds for good: the nightly backup and the five-minute health check
+  # Rooscape (local change): host: local is toddserver itself, which runs the worlds for good, so it gets the cron lines too
+  if [ "$host" != local ] || [ "${ROOSCAPE_NO_CRON:-}" != 1 ]; then   # a host that runs the worlds for good: the nightly backup and the five-minute health check
     copy=$(cfg get backup_copy_to)   # config.yaml's backup_copy_to: each archive also copied off the host
     # and the nightly prune, one line a host: every ship leaves a build, its image and build cache
     s3=$(cfg get backup_s3)          # config.yaml's backup_s3: and uploaded to the bucket (the machine's own AWS credentials)
