@@ -69,6 +69,8 @@ from collections import OrderedDict, deque
 from email.message import EmailMessage
 from email.utils import getaddresses
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import rooscape_noai  # Rooscape: no word of AI play on the site
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -395,6 +397,7 @@ class Site:
         # Rooscape: pages this site does not have (config.yaml web.hide, e.g. /ai /research): each answers 404 with what is
         # under it, and the links to them leave every page
         self.hidden = tuple(h.rstrip("/") for h in (config.get("hide") or []) if h.startswith("/") and h.rstrip("/"))
+        self.ai_play = config.get("ai_play", True) is not False  # Rooscape: false, and no word of it here (rooscape_noai.py)
         self.inbox, self.outgoing = Limit(MAILS_PER_ADDRESS, 86400), Limit(MAILS_PER_DAY, 86400)
         # the live map: one world snapshot a second and one answer a few seconds a followed name, shared by every
         # visitor (asked of the world by one thread at a time), and at most 300 map requests a minute an address
@@ -1153,12 +1156,14 @@ class Handler(BaseHTTPRequestHandler):
         fill["account.staff"] = '<p class="staff-link">This account is staff. <a href="/admin">Open the staff portal</a></p>' if staff else ""
         if name == "credits":
             fill["credits.list"] = credit_list(HERE / "credits.json")
-        if name in ("ai", "home"):
+        if name in ("ai", "home") and s.ai_play:  # Rooscape: no AI play, so no tool list to ask for
             tools = s.tools()
             mcp = (s.ai_home() or {}).get("mcp", "")
             fill.update({"ai.count": str(len(tools)) if tools else "every", "ai.tools": tool_list(tools) if name == "ai" else "",
                          "ai.mcp": html.escape(mcp), "ai.connect": html.escape(mcp.removesuffix("/mcp") + "/connect" if mcp else "")})
         body = "\0doc\0" if doc else (HERE / "pages" / f"{name}.html").read_text()
+        if not s.ai_play:  # Rooscape: no word of AI play
+            body = rooscape_noai.page(name, body)
         text = (HERE / "pages" / "shell.html").read_text().replace("{{body}}", body)
         text = re.sub(r"\{\{([a-z.]+)\}\}", lambda m: fill.get(m[1], ""), text)
         text = unlinked(text, s.hidden)
@@ -1205,6 +1210,8 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/research/view/"):
                 doc = research_view(self.research, path[15:])
                 return self.page("research", doc=doc) if doc else self.page("missing", 404)
+            if path == "/static/site.js" and not self.site.ai_play:  # Rooscape: no word of AI play
+                return self.send(200, rooscape_noai.site_js((HERE / "static" / "site.js").read_text()).encode(), "text/javascript", {"Cache-Control": "max-age=3600"})
             for prefix, root, age in (("/static/", HERE / "static", 3600), ("/sprite/", self.sprites, 86400), ("/font/", self.fonts, 86400)):
                 if path.startswith(prefix):
                     return self.file(root, path[len(prefix):], age)
