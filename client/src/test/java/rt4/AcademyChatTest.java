@@ -292,6 +292,7 @@ public class AcademyChatTest {
 	/** /copilot is the co-pilot's command in the list and /help; /mcp, its old name, still runs it but is not listed. */
 	@Test
 	public void copilotIsListedAndMcpIsItsHiddenOldName() {
+		org.junit.Assume.assumeTrue("Rooscape: no co-pilot (RooscapeClientTest)", RooscapeClient.AI);
 		Component[][] saved = InterfaceList.components;
 		java.util.function.Consumer<String> send = AcademyChat.send, say = AcademyChat.say;
 		List<String> sent = new java.util.ArrayList<>(), said = new java.util.ArrayList<>();
@@ -317,6 +318,7 @@ public class AcademyChatTest {
 
 	@Test
 	public void slashCommandsRunPickAndNeverReachPublicChat() {
+		org.junit.Assume.assumeTrue("Rooscape: no co-pilot (RooscapeClientTest)", RooscapeClient.AI);
 		Component[][] saved = InterfaceList.components;
 		java.util.function.Consumer<String> send = AcademyChat.send, say = AcademyChat.say;
 		java.util.function.BooleanSupplier clan = AcademyChat.inClan;

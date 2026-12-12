@@ -87,8 +87,8 @@ public class AcademyNameIconsTest {
 	@Test
 	public void theLabelSaysEveryAttribute() {
 		assertEquals("Scripted bot", AcademyNameIcons.label(AcademyNameIcons.BOT, 0));
-		assertEquals("RL agent", AcademyNameIcons.label(AcademyNameIcons.RL_AGENT, 0));
-		assertEquals("Resident agent", AcademyNameIcons.label(AcademyNameIcons.RESIDENT, 0));
+		assertEquals("Trained bot", AcademyNameIcons.label(AcademyNameIcons.RL_AGENT, 0));
+		assertEquals("Resident bot", AcademyNameIcons.label(AcademyNameIcons.RESIDENT, 0));
 		assertEquals("Player", AcademyNameIcons.label(AcademyNameIcons.HUMAN, 0));
 		assertEquals("Player · on mobile", AcademyNameIcons.label(AcademyNameIcons.MOBILE, AcademyNameIcons.ATTR_MOBILE));
 		assertEquals("Player · co-pilot on", AcademyNameIcons.label(AcademyNameIcons.COPILOT, AcademyNameIcons.ATTR_COPILOT));
@@ -96,7 +96,7 @@ public class AcademyNameIconsTest {
 		assertEquals("Ultimate ironman", AcademyNameIcons.label(AcademyNameIcons.ULTIMATE, 3));
 		assertEquals("Hardcore ironman · on mobile · co-pilot on",
 			AcademyNameIcons.label(AcademyNameIcons.HARDCORE, 2 | AcademyNameIcons.ATTR_MOBILE | AcademyNameIcons.ATTR_COPILOT));
-		assertEquals("Resident agent · hardcore ironman", AcademyNameIcons.label(AcademyNameIcons.RESIDENT, 2));
+		assertEquals("Resident bot · hardcore ironman", AcademyNameIcons.label(AcademyNameIcons.RESIDENT, 2));
 		assertEquals("Moderator", AcademyNameIcons.label(AcademyNameIcons.MOD, 0));
 	}
 
