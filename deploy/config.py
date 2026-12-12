@@ -430,6 +430,28 @@ def wiki_public_url(c: dict) -> str:
     return c["wiki"].get("url") or (f"https://wiki.{c['domain']}" if c["domain"] else f"http://{c['address']}:{c['wiki']['port']}")
 
 
+# Rooscape: the public paths that are AI play's (the world refuses them too while ai_play is off: RooscapeNoAi.kt)
+AI_PATHS = ("/mcp", "/connect", "/api/mcp-token", "/api/copilot", "/api/devices", "/api/agents", "/.well-known/oauth-",
+            "/register", "/authorize", "/token", "/revoke", "/device_authorization", "/device")
+
+
+# Rooscape: the website's pages that are AI play's own: a player's AI (/ai, later /connect), and the Ladder (later the League) its bots enter
+AI_PAGES = ["/ai", "/connect", "/ladder", "/league"]
+
+
+def ai_play(c: dict) -> bool:
+    """Whether AI play is on: config.yaml's defaults.ai_play, true unless it says false (Rooscape: false)."""
+    return c["defaults"].get("ai_play", True) is not False
+
+
+def public_paths(c: dict) -> str:
+    """PUBLIC_PATHS, less AI play's (AI_PATHS) where config.yaml's defaults say ai_play: false (Rooscape)."""
+    if ai_play(c):
+        return PUBLIC_PATHS
+    return " ".join(p for p in PUBLIC_PATHS.split() if not any(p == a or p.startswith(a if a.endswith("-") else a + "/")
+                                                               or p.startswith(a + "*") or p == a + "*" for a in AI_PATHS))
+
+
 def caddyfile(c: dict) -> str:
     """The TLS proxy's sites (the services' `tls` profile, Caddy on the host's network, a certificate a name by ACME):
     <domain> and www. the website, with FILES (the client's and the released models') served from disk in ranges, each
@@ -464,7 +486,7 @@ def caddyfile(c: dict) -> str:
     # the matchers below read the cleaned path and reverse_proxy sends the raw one: `/metrics/../api/world` matched as
     # `/api/world` and reached /metrics, so a `.` or `..` element or an empty one, escaped or not, is refused first
     world = ("{names} {{\n\t@operator header X-Academy-Token *\n\t@operator_old header X-Lab-Token *\n\t@unplain " + UNPLAIN.replace("{", "{{").replace("}", "}}") + "\n"
-             "\t@preset {{\n\t\tpath /api/world/preset\n\t\tmethod GET\n\t}}\n\t@public path " + PUBLIC_PATHS + "\n"
+             "\t@preset {{\n\t\tpath /api/world/preset\n\t\tmethod GET\n\t}}\n\t@public path " + public_paths(c) + "\n"
              "\troute {{\n\t\trespond @unplain 400\n\t\trespond @operator 403\n\t\trespond @operator_old 403\n\t\trequest_header -Cookie\n\t\treverse_proxy @public 127.0.0.1:{port}\n"
              "\t\treverse_proxy @preset 127.0.0.1:{port}\n\t\trespond 404\n\t}}\n}}\n")
     # while a world restarts (a ship) its port is closed: the proxy answers that, not a bare 502, with when to call again
@@ -891,7 +913,8 @@ def web_config(c: dict) -> dict:
                   "testflight": w.get("testflight", ""), "contact": w.get("contact", ""), "orb": w.get("orb", "")},
         "reels": {"player": w.get("reel_player", "")},
         "repo_name": w.get("repo_name", "osrs-academy"),  # the public repository's name: the folder a clone makes
-        "hide": w.get("hide") or [],  # Rooscape: pages the site does not have (web/serve.py unlinked)
+        "hide": (w.get("hide") or []) + ([p for p in AI_PAGES if p not in (w.get("hide") or [])] if not ai_play(c) else []),  # Rooscape: pages the site does not have (web/serve.py unlinked)
+        "ai_play": ai_play(c),  # Rooscape: false, and the site has no word of AI play (web/rooscape_noai.py)
         # where a client zip is, never through the website: the TLS proxy's file of the world's build, else the world's own
         "downloads": (f"https://github.com/{releases_repo(c)}/releases/download/client-{{build}}/{{file}}" if releases_repo(c)
                       else f"{CLIENT_FILES}/{{build}}/{{file}}" if c["domain"] else downloads_url(c) + "{key}"),
