@@ -38,6 +38,7 @@ import gear
 import guides
 import money
 import presets
+import rooscape_noai  # Rooscape
 import training
 from world import DEFAULTS, SKILLS, fill, formula
 from render import Context, norm, render, search_links, sections, tile_link, url
@@ -455,6 +456,7 @@ def main() -> None:
                 if args.verified.exists() else set())
     meta, snap = load_snapshot(args.snapshot)
     academy = load_academy_pages(args.pages) if args.pages.exists() else {}
+    academy = rooscape_noai.pages(academy)  # Rooscape: no AI play, and no word of it
     facts = json.loads(args.facts.read_text())
     kpages = facts["pages"]
 
