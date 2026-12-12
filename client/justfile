@@ -106,8 +106,8 @@ jre_mac_x86_64_sha256 := "e1ca13a72997986ae348ad38aa661807184295c41ec689b2b28f13
 
 # build, then the players' zips in target/friends/ (Windows x64, Mac on Apple silicon or Intel): the client and sprites as `install`
 # puts them, the downloadable client's config (deploy/config.py friends: the Express world's, a `domain`'s public names,
-# config.yaml's `friends:` keys over it), a Java 11 runtime and what a player double-clicks: `OSRS Academy.bat` in the
-# Windows folder, `OSRS Academy.app` on a Mac (a runtime for each chip inside: its launcher starts the Mac's own, so
+# config.yaml's `friends:` keys over it), a Java 11 runtime and what a player double-clicks: `Rooscape.bat` in the
+# Windows folder, `Rooscape.app` on a Mac (a runtime for each chip inside: its launcher starts the Mac's own, so
 # there is one Mac download and nobody has to know their chip). The JREs are cached in target/jre.
 [group("players' zips")]
 [doc("build, then the players' zips in target/friends/ (Windows x64, Mac) with a Java runtime inside")]
@@ -143,14 +143,14 @@ friends-zips:
     fetch "{{jre_mac_arm64}}" "{{jre_mac_arm64_sha256}}"
     fetch "{{jre_mac_x86_64}}" "{{jre_mac_x86_64_sha256}}"
 
-    w="$out/osrs-academy-windows-x64"
+    w="$out/rooscape-windows-x64"
     stage "$w"
     unzip -q "$jre/{{jre_windows}}" -d "$w/jre.tmp" && mv "$w"/jre.tmp/* "$w/runtime" && rmdir "$w/jre.tmp"
-    sed 's/$/\r/' "friends/OSRS Academy.bat" > "$w/OSRS Academy.bat"
+    sed 's/$/\r/' "friends/Rooscape.bat" > "$w/Rooscape.bat"
     sed 's/$/\r/' friends/README.txt > "$w/README.txt"
 
     # the Mac's is an app: the launcher, the client as its resources, a runtime for each chip (`uname -m`'s name)
-    m="$out/osrs-academy-mac" app="$out/osrs-academy-mac/OSRS Academy.app"
+    m="$out/rooscape-mac" app="$out/rooscape-mac/Rooscape.app"
     stage "$app/Contents/Resources"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/runtime-arm64" "$app/Contents/runtime-x86_64"
     tar -xzf "$jre/{{jre_mac_arm64}}" -C "$app/Contents/runtime-arm64" --strip-components 1

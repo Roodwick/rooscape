@@ -102,14 +102,14 @@ public class AcademyAccountsTest {
 		assertTrue(a.remember());
 	}
 
-	/** On Windows the tokens leave the game's folder for %LOCALAPPDATA%\OSRS Academy, moved once; elsewhere they stay. */
+	/** On Windows the tokens leave the game's folder for %LOCALAPPDATA%\Rooscape, moved once; elsewhere they stay. */
 	@Test
 	public void windowsKeepsTheTokensInLocalAppData() throws Exception {
 		File here = dir(), local = Files.createTempDirectory("localappdata").toFile();
 		Files.write(new File(here, AcademyAccounts.FILE).toPath(), "{\"worlds\": {}}".getBytes(StandardCharsets.UTF_8));
 		assertEquals(here, AcademyAccounts.dir("Mac OS X", local.getPath(), here));
 		File win = AcademyAccounts.dir("Windows 11", local.getPath(), here);
-		assertEquals(new File(local, "OSRS Academy"), win);
+		assertEquals(new File(local, "Rooscape"), win);
 		assertTrue(new File(win, AcademyAccounts.FILE).isFile());
 		assertFalse(new File(here, AcademyAccounts.FILE).exists());
 		assertEquals(win, AcademyAccounts.dir("Windows 11", local.getPath(), here)); // and again, with nothing left to move

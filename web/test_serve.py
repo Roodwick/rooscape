@@ -847,9 +847,9 @@ def test_the_sender_speaks_smtp_with_starttls_or_writes_to_the_log(caplog):
     mail = serve.Mail({"backend": "ses", "host": "email-smtp.us-east-1.amazonaws.com", "port": 587, "starttls": True, "from": "no-reply@example.org"}, "AKIAUSER", "s3cret", smtp=Smtp)
     # When a mail is sent, Then it is encrypted before the login and is plain text from no-reply@<domain>
     assert mail.on
-    mail.send("z@example.org", "Reset your OSRS Academy password", "the link\n")
+    mail.send("z@example.org", "Reset your Rooscape password", "the link\n")
     assert Smtp.calls == [("connect", "email-smtp.us-east-1.amazonaws.com", 587), ("starttls",), ("login", "AKIAUSER", "s3cret"),
-                          ("send", "OSRS Academy <no-reply@example.org>", "z@example.org", "Reset your OSRS Academy password", "text/plain", "the link\n"), ("quit",)]
+                          ("send", "Rooscape <no-reply@example.org>", "z@example.org", "Reset your Rooscape password", "text/plain", "the link\n"), ("quit",)]
     # And the log backend writes it to the server's log instead; no backend, or a sender with no host, is off
     with caplog.at_level("INFO", logger="web"):
         log = serve.Mail({"backend": "log"})
@@ -1009,7 +1009,7 @@ def test_a_release_is_offered_on_the_research_page_and_its_files_are_the_proxys_
             assert part in page, part
         # and the card, the scores and the sums are pages in the site's frame, each with its raw file
         card = ask(base + f"/research/view/models/{name}.md")[2].decode()
-        for part in (f"<title>{name} - OSRS Academy", "<b>network</b>", "<th>Task</th>", "<td>0.956</td>", "<pre>uv run x</pre>", f'href="/research/files/models/{name}.md" download>raw'):
+        for part in (f"<title>{name} - Rooscape", "<b>network</b>", "<th>Task</th>", "<td>0.956</td>", "<pre>uv run x</pre>", f'href="/research/files/models/{name}.md" download>raw'):
             assert part in card, part
         scores = ask(base + f"/research/view/benchmark/{name}.json")[2].decode()
         assert '<td>Jad</td><td class="n">0.956</td><td class="n">[0.923, 0.975]</td>' in scores and '<td>Commander Zilyana</td><td class="n">0.69</td><td class="n"></td>' in scores
