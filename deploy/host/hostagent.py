@@ -166,7 +166,8 @@ class Agent:
             home, wiki = self.config(b, "home", name).strip(), self.config(b, "get", "wiki_url").strip()
             self.lay_out(b, name, conf, env.get("WALL_RUN", "wall"))
             compose = {**os.environ, **env, "IMAGE": image, "WIKI_URL": wiki, "DB_PASSWORD": self.secret("DB_PASSWORD"),
-                       "COMPOSE_FILE": "world.yml" if home == name else "world.yml:world.group.yml"}
+                       "COMPOSE_FILE": ("world.yml" if home == name else "world.yml:world.group.yml")
+                       + (":world.rooscape.yml" if name == "express" else "")}  # Rooscape: the express world's pinned network
             d = self.data / name
             self.sh("docker", "compose", "-p", f"academy-{name}", "up", "-d", "--pull", "never", "db", cwd=d, env=compose)
             self.sh("bash", b / "deploy/host/db-user.sh", f"academy-{home}-db-1", self.secrets, timeout=180)
@@ -198,7 +199,7 @@ class Agent:
         if (b / "wiki/knowledge/out/knowledge.json").is_file():
             (d / "data/wiki").mkdir(exist_ok=True)
             shutil.copy(b / "wiki/knowledge/out/knowledge.json", d / "data/wiki/knowledge.json")
-        for f in ("world.yml", "world.group.yml", "global.sql"):
+        for f in ("world.yml", "world.group.yml", "world.rooscape.yml", "global.sql"):  # Rooscape: world.rooscape.yml
             shutil.copy(b / "deploy/docker" / f, d / f)
         for sub in ("queue", "stop"):
             (self.data / "rl-runs" / wall / "matches" / sub).mkdir(parents=True, exist_ok=True)
