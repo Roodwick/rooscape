@@ -69,7 +69,7 @@ public class PluginManager
 		net.runelite.client.plugins.keyremapping.KeyRemappingPlugin.class,
 		net.runelite.client.plugins.worldhopper.WorldHopperPlugin.class,
 		net.runelite.client.plugins.questing.QuestingPlugin.class,
-		net.runelite.client.plugins.aispectator.AiSpectatorPlugin.class,
+		// Rooscape: no AI Spectator (no AI plays here: RooscapeClient)
 		net.runelite.client.plugins.itemcharges.ItemChargePlugin.class,
 		net.runelite.client.plugins.itemidentification.ItemIdentificationPlugin.class,
 		net.runelite.client.plugins.runepouch.RunepouchPlugin.class,
