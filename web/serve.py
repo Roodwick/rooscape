@@ -402,6 +402,9 @@ class Site:
         self.site_url, self.mail = (config.get("site") or "").rstrip("/"), mail or Mail()
         self.repo = config.get("repo_name") or REPO
         self.zips = config.get("downloads") or ""  # where a zip is: {build}, {file} and {key} are filled in
+        # Rooscape: pages this site does not have (config.yaml web.hide, e.g. /ai /research): each answers 404 with what is
+        # under it, and the links to them leave every page
+        self.hidden = tuple(h.rstrip("/") for h in (config.get("hide") or []) if h.startswith("/") and h.rstrip("/"))
         self.inbox, self.outgoing = Limit(MAILS_PER_ADDRESS, 86400), Limit(MAILS_PER_DAY, 86400)
         # the live map: one world snapshot a second and one answer a few seconds a followed name, shared by every
         # visitor (asked of the world by one thread at a time), and at most 300 map requests a minute an address
@@ -944,6 +947,16 @@ def client_address(peer: str, forwarded: str | None) -> str:
     return grouped(ip)
 
 
+def unlinked(text: str, hidden: tuple) -> str:
+    """Rooscape: [text] without its links to the [hidden] pages (web.hide), and the home page's Connect your AI panel
+    when /connect (once /ai) is one of them."""
+    for h in hidden:
+        text = re.sub(r'<a [^>]*href="' + re.escape(h) + r'"[^>]*>.*?</a>', "", text, flags=re.S)
+        if h in ("/ai", "/connect"):
+            text = re.sub(r'<section class="panel byo">.*?</section>\s*', "", text, flags=re.S)
+    return text
+
+
 def reel(url: str, name: str) -> str:
     """A reel's player: the film the config names, else the site's own (static/reel/<name>.mp4 and its poster)."""
     if url:
@@ -1221,6 +1234,7 @@ class Handler(BaseHTTPRequestHandler):
         body = "\0doc\0" if doc else (HERE / "pages" / f"{name}.html").read_text()
         text = (HERE / "pages" / "shell.html").read_text().replace("{{body}}", body)
         text = re.sub(r"\{\{([a-z.]+)\}\}", lambda m: fill.get(m[1], ""), text)
+        text = unlinked(text, s.hidden)
         if doc:
             text = text.replace("\0doc\0", doc[1])
         extra = {"Cache-Control": "private, no-cache" if who else "no-cache"}
@@ -1235,6 +1249,8 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         path = u.path.rstrip("/") or "/"
         try:
+            if any(path == h or path.startswith(h + "/") for h in self.site.hidden):  # Rooscape: web.hide
+                return self.page("missing", 404)
             if path in PAGES:
                 return self.page(PAGES[path])
             if path == "/ladder":  # the Ladder is a section of the League's page

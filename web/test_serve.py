@@ -1171,3 +1171,17 @@ def test_a_tool_shows_its_opening_clause_whole():
     assert serve.short("Grand Exchange: collect what your offers bought (or sold). More.") == "Grand Exchange: collect what your offers bought."
     assert serve.short("Buy from the open shop (by name, an amount). Then more.") == "Buy from the open shop."
     assert serve.short("Your log: slots filled, each category, and with `category` (e.g.") == "Your log: slots filled, each category."
+
+
+def test_rooscape_hidden_pages_answer_404_and_leave_every_page(base):
+    # Rooscape: config.yaml web.hide takes pages away: they and what is under them answer 404, and no page links them
+    serve.Handler.site.hidden = ("/connect", "/research")
+    try:
+        for path in ("/connect", "/connect/", "/research", "/research/view/SHA256SUMS"):
+            assert ask(base + path)[0] == 404, path
+        for path in ("/", "/download", "/worlds"):
+            page = ask(base + path)[2].decode()
+            assert 'href="/connect"' not in page and 'href="/research"' not in page and "Connect your AI" not in page, path
+        assert ask(base + "/")[0] == 200
+    finally:
+        serve.Handler.site.hidden = ()
