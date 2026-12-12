@@ -18,15 +18,17 @@ host=${ROOSCAPE_HOST:-toddserver}
 [ -f "$key" ] || { echo "release-client: no signing key at $key"; exit 1; }
 remote() { # remote <script> [args]: the script run as rooscape on toddserver; its args are hex and base64 only
   local s; s=$(printf '%s' "$1" | base64 -w0); shift
-  ssh -t "$host" "echo $s | base64 -d | sudo -iu rooscape bash -s -- $*"
+  # sudo keeps the terminal as its input (its password prompt); the script reaches bash through a pipe inside rooscape's shell
+  ssh -t "$host" "sudo -iu rooscape bash -c 'echo $s | base64 -d | bash -s -- $*'"
 }
 read_jar='set -euo pipefail
 cd /home/rooscape/osrs-academy/express/data/academy/client
 sha=$(sha256sum client.jar | cut -d" " -f1)
 python3 -c "import sys,zipfile; z=zipfile.ZipFile(\"client.jar\"); r=lambda n: z.read(n).decode().strip() if n in z.namelist() else \"-\"; print(\"ROOSCAPE-JAR\", sys.argv[1], r(\"academy-build.txt\"), r(\"academy-stamp.txt\"), r(\"academy-update-key.txt\"))" "$sha"'
 echo "Asking toddserver for the built client (sudo password for toddserver):"
-line=$(remote "$read_jar" | tr -d '\r' | grep '^ROOSCAPE-JAR ' | tail -1) || true
-[ -n "$line" ] || { echo "release-client: toddserver did not answer with the jar"; exit 1; }
+answer=$(remote "$read_jar" | tr -d '\r') || true
+line=$(printf '%s\n' "$answer" | grep '^ROOSCAPE-JAR ' | tail -1) || true
+[ -n "$line" ] || { printf '%s\n' "$answer"; echo "release-client: toddserver did not answer with the jar"; exit 1; }
 read -r _ sha build stamp pub <<<"$line"
 [[ $sha =~ ^[0-9a-f]{64}$ && $stamp =~ ^[0-9]+$ && $build =~ ^[0-9a-z-]+$ ]] || { echo "release-client: unexpected answer: $line"; exit 1; }
 mine=$(openssl pkey -in "$key" -pubout -outform DER | openssl base64 -A)
