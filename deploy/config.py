@@ -955,6 +955,7 @@ def web_config(c: dict) -> dict:
                   "testflight": w.get("testflight", ""), "contact": w.get("contact", "")},
         "reels": {"player": w.get("reel_player", ""), "research": w.get("reel_research", "")},
         "repo_name": w.get("repo_name", "osrs-academy"),  # the public repository's name: the folder a clone makes
+        "hide": w.get("hide") or [],  # Rooscape: pages the site does not have (web/serve.py unlinked)
         # where a client zip is, never through the website: the TLS proxy's file of the world's build, else the world's own
         "downloads": (f"https://github.com/{releases_repo(c)}/releases/download/client-{{build}}/{{file}}" if releases_repo(c)
                       else f"{CLIENT_FILES}/{{build}}/{{file}}" if c["domain"] else downloads_url(c) + "{key}"),
