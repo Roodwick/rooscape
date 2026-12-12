@@ -172,7 +172,7 @@ friends-zips:
     l="$out/rooscape-linux-x64"
     stage "$l"
     mkdir -p "$l/runtime" && tar -xzf "$jre/{{jre_linux}}" -C "$l/runtime" --strip-components 1
-    cp friends/Rooscape.sh "$l/" && chmod 755 "$l/Rooscape.sh" && cp friends/README.txt "$l/"
+    cp friends/Rooscape.sh "$l/" && chmod 755 "$l/Rooscape.sh" && cp friends/README.txt "$l/" && cp src/main/resources/rooscape.png "$l/"
 
     for d in "$w" "$m" "$l"; do (cd "$out" && zip -qry "$(basename "$d").zip" "$(basename "$d")"); done
     ls -l "$out"/*.zip
