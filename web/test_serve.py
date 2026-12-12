@@ -1601,3 +1601,17 @@ def test_the_rl_pages_bench_table_has_no_economy_column():
     # Then the Bench page shows the column and the RL page, whose policy trades nothing, does not
     assert ">Economy" in serve.results_table(board, serve.bench_rows(board), "none")
     assert ">Economy" not in serve.results_table(board, serve.bench_rows(board), "none", economy=False)
+
+
+def test_rooscape_hidden_pages_answer_404_and_leave_every_page(base):
+    # Rooscape: config.yaml web.hide takes pages away: they and what is under them answer 404, and no page links them
+    serve.Handler.site.hidden = ("/connect", "/research")
+    try:
+        for path in ("/connect", "/connect/", "/research", "/research/view/SHA256SUMS"):
+            assert ask(base + path)[0] == 404, path
+        for path in ("/", "/download", "/worlds"):
+            page = ask(base + path)[2].decode()
+            assert 'href="/connect"' not in page and 'href="/research"' not in page and "Connect your AI" not in page, path
+        assert ask(base + "/")[0] == 200
+    finally:
+        serve.Handler.site.hidden = ()
