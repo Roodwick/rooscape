@@ -1108,3 +1108,17 @@ def test_the_cache_is_served_archive_by_archive_from_its_sectors_with_every_url_
         assert ask(base + "/caches/rs2-530_000000000000/boot")[0] == 404
     finally:
         serve.Handler.archives = None
+
+
+def test_rooscape_hidden_pages_answer_404_and_leave_every_page(base):
+    # Rooscape: config.yaml web.hide takes pages away: they and what is under them answer 404, and no page links them
+    serve.Handler.site.hidden = ("/ai", "/research")
+    try:
+        for path in ("/ai", "/ai/", "/research", "/research/view/SHA256SUMS"):
+            assert ask(base + path)[0] == 404, path
+        for path in ("/", "/download", "/worlds"):
+            page = ask(base + path)[2].decode()
+            assert 'href="/ai"' not in page and 'href="/research"' not in page and "Bring your own AI" not in page, path
+        assert ask(base + "/")[0] == 200
+    finally:
+        serve.Handler.site.hidden = ()
