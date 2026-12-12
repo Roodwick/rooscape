@@ -20,7 +20,8 @@ public final class AcademySidePanel {
 	private static final int STONE_OFFSET = BUTTONS - STONES, ICON_OFFSET = ICONS - BUTTONS;
 	private static final int COPILOT_BUTTON = -1, IGNORE_STONE = 35;
 	private static final int[] TOP = {41, 42, 43, 44, 45, 46, 47}; // Combat Styles .. Magic Spellbook
-	private static final int[] BOTTOM = {51, COPILOT_BUTTON, 49, 48, 52, 53, 54}; // Clan Chat, Co-pilot, Friends, Follower (or Logout), Options, Emotes, Music
+	private static final int[] BOTTOM = RooscapeClient.AI ? new int[] {51, COPILOT_BUTTON, 49, 48, 52, 53, 54} // Clan Chat, Co-pilot, Friends, Follower (or Logout), Options, Emotes, Music
+		: new int[] {51, 49, 48, 52, 53, 54, COPILOT_BUTTON}; // Rooscape: no co-pilot, its stone blank and last
 	// the phone's grid (AcademyPhone), a row a pair, after OSRS's phone app: Inventory Stats, Equipment Emotes, Prayer Music,
 	// Quests Clan Chat, Combat Friends, Magic Co-pilot, Follower (or Logout) Options
 	private static final int[] PHONE_LEFT = {44, 45, 46, 43, 41, 47, 48}, PHONE_RIGHT = {42, 53, 54, 51, 49, COPILOT_BUTTON, 52};
