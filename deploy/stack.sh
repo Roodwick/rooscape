@@ -251,8 +251,8 @@ up_world() {
   on "umask 077; touch $d/config/default.conf; chmod 600 $d/config/default.conf"   # it carries the database's password
   # the server reaches its group's database as the worlds' own user (deploy/host/db-user.sh), never as root
   cfg conf "$w" --db-user game --db-password "$(secret DB_APP_PASSWORD)" | put "$d/config/default.conf"
-  on "cp $b/deploy/docker/world.yml $b/deploy/docker/world.group.yml $b/deploy/docker/global.sql $d/ && ln -sfn builds/$sha $data/current-$w"
-  envs="$(cfg env "$w" | tr '\n' ' ') IMAGE=academy:$sha WIKI_URL=$(cfg get wiki_url) COMPOSE_FILE=world.yml"
+  on "cp $b/deploy/docker/world.yml $b/deploy/docker/world.group.yml $b/deploy/docker/world.rooscape.yml $b/deploy/docker/global.sql $d/ && ln -sfn builds/$sha $data/current-$w"
+  envs="$(cfg env "$w" | tr '\n' ' ') IMAGE=academy:$sha WIKI_URL=$(cfg get wiki_url) COMPOSE_FILE=world.yml:world.rooscape.yml"
   home=$(cfg home "$w"); [ "$home" = "$w" ] || envs="$envs:world.group.yml"
   echo "up: $w on academy:$sha"
   # rl-runs is the world's read-only; the wall run's match requests and stops its own writable mounts (world.yml), made
