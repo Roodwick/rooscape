@@ -17,7 +17,7 @@ public final class AcademyNameIcons {
 	public static final int ATTR_COPILOT = 0x4, ATTR_MOBILE = 0x8;
 	private static final int SPRITE = 50601; // sprites/sprites.json: HUMAN's, the rest in kind order
 	private static final String[] KIND = {null, "Moderator", "Administrator", "Player", "Player", "Player", "Ironman",
-		"Hardcore ironman", "Ultimate ironman", "Scripted bot", "RL agent", "Resident agent"};
+		"Hardcore ironman", "Ultimate ironman", "Scripted bot", "Trained bot", "Resident bot"}; // Rooscape: bots, never agents
 	private static final String[] MODE = {null, "ironman", "hardcore ironman", "ultimate ironman"};
 	private static final String SEP = " · ";
 	private static final int BG = 0xFFFFA0; // Cs1ScriptRunner's tooltip

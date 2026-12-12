@@ -523,7 +523,7 @@ public final class AcademyQuesting {
 		title.text = JagString.of("Set Up: " + field(head, 1));
 		tabs(p, new String[] {"Standard", "Open"}, 0, 83);
 		boolean derived = field(head, 4).equals("derived");
-		text(p, derived ? "Ranked: one start for everyone; derived from its requirements." : "Ranked: one start for everyone, people and agents.",
+		text(p, derived ? "Ranked: one start for everyone; derived from its requirements." : "Ranked: one start for everyone, people and bots." /* Rooscape: never agents */,
 			196, 54, YELLOW, Sprites.p11FullId, 0);
 		int SX = 11, SY = 66;
 		panel(p, SX, SY, 210, 210, PANEL);
@@ -718,7 +718,7 @@ public final class AcademyQuesting {
 		int W = SIZE[BOARD_PAGE][0];
 		title.text = JagString.of("Leaderboard: " + field(head, 1));
 		tabs(p, new String[] {"Standard", "Open <= 100k", "Open <= 1M", "Open: any"}, number(field(head, 2), 0), 96);
-		String[] filters = {"All", "People", "Agents"};
+		String[] filters = {"All", "People", "Bots"}; // Rooscape: never agents
 		int f = number(field(head, 3), 0);
 		for (int i = 0; i < 3; i++) {
 			int x = 448 + i * 48;
