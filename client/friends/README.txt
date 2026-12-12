@@ -18,6 +18,7 @@ Mac (Apple silicon: M1 or newer)
 Linux (x64)
 1. Unzip the downloaded file and keep the folder.
 2. Run Rooscape.sh in the folder (double-click and choose Run, or ./Rooscape.sh in a terminal).
+   The first start adds Rooscape to your app menu, so after that you can start it from there.
 
 At the login screen click New User, choose a name and a password, and click Create.
 
