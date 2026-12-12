@@ -1258,3 +1258,17 @@ def test_the_released_model_line_names_the_boards_better_checkpoint_when_it_is_a
     assert "rated 780 on the board" in line and "r39-v7-s1-u00500, at 946" in line
     # and with the release the board's best, it names only the release
     assert "later checkpoint" not in serve.released(tmp_path, {"rows": rows[:1]})
+
+
+def test_rooscape_hidden_pages_answer_404_and_leave_every_page(base):
+    # Rooscape: config.yaml web.hide takes pages away: they and what is under them answer 404, and no page links them
+    serve.Handler.site.hidden = ("/connect", "/research")
+    try:
+        for path in ("/connect", "/connect/", "/research", "/research/view/SHA256SUMS"):
+            assert ask(base + path)[0] == 404, path
+        for path in ("/", "/download", "/worlds"):
+            page = ask(base + path)[2].decode()
+            assert 'href="/connect"' not in page and 'href="/research"' not in page and "Connect your AI" not in page, path
+        assert ask(base + "/")[0] == 200
+    finally:
+        serve.Handler.site.hidden = ()
