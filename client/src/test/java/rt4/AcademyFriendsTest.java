@@ -55,7 +55,7 @@ public class AcademyFriendsTest {
 			assertFalse(AcademyCopilot.on());
 			assertEquals("the Friends stone opens the Friends list", friends, AcademyFriends.tabButton(friends));
 			Player.inTutorialIsland = 0;
-			assertTrue(AcademyCopilot.on());
+			assertEquals("Rooscape: no co-pilot tab", RooscapeClient.AI, AcademyCopilot.on());
 		} finally {
 			Player.inTutorialIsland = 0;
 		}

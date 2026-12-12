@@ -27,7 +27,7 @@ public final class AcademyChat {
 	 * "Unknown command" outside one: never public chat. 530 has no friends or trade channel (its clan chat is OSRS's
 	 * friends chat, Trade and Assist are filters), so there is no /friends or /trade.
 	 */
-	static final String[][] COMMANDS = { // name, args, description, who runs it (c the client, s the world, a the co-pilot), group
+	static final String[][] COMMANDS = RooscapeClient.withoutAi(new String[][] { // Rooscape: no co-pilot (RooscapeClient). name, args, description, who runs it (c the client, s the world, a the co-pilot), group
 		{"help", "", "list every command", "c", "Game"},
 		{"all", "<message>", "say it in public chat", "s", "Chat"},
 		{"clan", "<message>", "say it in your clan chat channel", "s", "Chat"},
@@ -46,9 +46,10 @@ public final class AcademyChat {
 		{"copilot pause", "", "pause the co-pilot", "a", "Co-pilot"},
 		{"copilot resume", "", "give the controls back to the co-pilot", "a", "Co-pilot"},
 		{"copilot stop", "", "stop the co-pilot; you have the controls", "a", "Co-pilot"},
-	};
+	});
 	/** The OSRS habits, and /mcp (the co-pilot's old name), run as the command they stand for; not in the list. */
-	private static final java.util.Map<String, String> ALIASES = java.util.Map.of("c", "clan", "p", "all", "r", "reply", "mcp", "copilot");
+	private static final java.util.Map<String, String> ALIASES = RooscapeClient.AI // Rooscape: no co-pilot, so no /mcp
+		? java.util.Map.of("c", "clan", "p", "all", "r", "reply", "mcp", "copilot") : java.util.Map.of("c", "clan", "p", "all", "r", "reply");
 	/** A command line to the world (Cheat's "::" form) and a line in the chat; tests catch them. */
 	static java.util.function.Consumer<String> send = line -> Cheat.sendCheatPacket(JagString.of(line));
 	static java.util.function.Consumer<String> say = text -> Chat.add(JagString.EMPTY, 0, JagString.of(text));
@@ -458,7 +459,7 @@ public final class AcademyChat {
 
 	/** /help: every command with what it does, the game's and the co-pilot's apart. */
 	private static void help() {
-		for (String group : new String[] {"Chat", "Game", "Co-pilot"}) {
+		for (String group : RooscapeClient.AI ? new String[] {"Chat", "Game", "Co-pilot"} : new String[] {"Chat", "Game"}) { // Rooscape: no co-pilot
 			say.accept("<col=7f0000>" + group + " commands:");
 			for (String[] cmd : COMMANDS) {
 				if (cmd[4].equals(group)) {
