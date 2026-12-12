@@ -1,0 +1,13 @@
+# Rooscape (local change, not upstream): pins the world's own network so toddserver's relay rules can name it.
+# Added to world.yml by deploy/stack.sh (COMPOSE_FILE=world.yml:world.rooscape.yml). Bridge br-rooscape, subnet
+# 10.43.60.0/24, gateway 10.43.60.1, IPv4 only: agreed with the Home Servers & Network project 2026-12-12.
+# A network that already exists keeps its old settings: remove it (just down) before this takes effect.
+networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-rooscape
+    ipam:
+      config:
+        - subnet: 10.43.60.0/24
+          gateway: 10.43.60.1
