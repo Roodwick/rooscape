@@ -62,6 +62,7 @@ object Mcp {
             !plain(ex.requestURI.path) -> 400
             !named(ex.requestHeaders.getFirst("Host"), Access.enforced) -> 421
             foreign(ex) -> 403
+            RooscapeNoAi.refuses(ex) -> 404 // Rooscape: no AI play (RooscapeNoAi)
             else -> 0
         }
         if (refused == 0) handler.handle(ex) else { ex.sendResponseHeaders(refused, -1); ex.close() }
