@@ -423,7 +423,7 @@ UNPLAIN = 'expression `{http.request.orig_uri.path}.matches("(^|/)[.][.]?(/|$)|/
 # version.json, and a build's jar and zips under <build>/) and the released models' (web.research_dir, at
 # /srv/research/files: /research/files/). Of the client's folder only those files, by name: nothing else a ship or a copy
 # leaves there; no folder is listed (file_server without browse); what is not a file there is a 404 (RE2, no backslashes)
-FILES = "^/client/(version[.]json|[0-9a-z-]+/(client[.]jar|osrs-academy-[0-9a-z-]+[.]zip))$|^/research/files/."
+FILES = "^/client/(version[.]json|[0-9a-z-]+/(client[.]jar|rooscape-[0-9a-z-]+[.]zip))$|^/research/files/."
 CLIENT_FILES = "/client"  # under https://<domain>: the downloadable client's update_url, the website's download links
 # About how long a world is away over a restart (the world's own answer says the same: platform.agent.Restart.RETRY_S)
 RESTART_RETRY_S = 30

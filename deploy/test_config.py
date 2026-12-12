@@ -506,7 +506,7 @@ def test_a_domain_puts_the_http_surfaces_behind_tls(tmp_path):
     assert sites.count("file_server") == 1 and web.index("handle @files") < web.index("reverse_proxy")
     served = re.compile(re.search(r"@files path_regexp (\S+)\n", web).group(1))
     assert all(served.search(p) for p in ("/client/version.json", "/client/abc1234/client.jar", "/client/abc1234-dirty/client.jar",
-                                          "/client/abc1234/osrs-academy-windows-x64.zip", "/client/abc1234/osrs-academy-mac.zip",
+                                          "/client/abc1234/rooscape-windows-x64.zip", "/client/abc1234/rooscape-mac.zip",
                                           "/research/files/index.json", "/research/files/models/r39.pt", "/research/files/SHA256SUMS"))
     for path in ("/client", "/client/", "/client/abc1234", "/client/abc1234/", "/client/abc1234/client.jar.sig", "/client/.version.json.Xy12ab",
                  "/client/abc1234/.client.jar.Xy12ab", "/client/ships.jsonl", "/client/abc1234/sub/client.jar", "/client/abc1234/secrets.env",

@@ -1,9 +1,9 @@
 #!/bin/bash
-# OSRS Academy.app's executable (client/justfile friends-zips). The app itself is never written to: macOS runs a
+# Rooscape.app's executable (client/justfile friends-zips). The app itself is never written to: macOS runs a
 # downloaded app from a read-only copy until it is moved, and a changed file would break its signature. What changes
 # (the jar the game updates, the saved logins, the settings) lives in the user's Application Support.
 res="$(cd "$(dirname "$0")/../Resources" && pwd)" || exit 1
-mkdir -p "$HOME/Library/Application Support/OSRS Academy" && cd "$HOME/Library/Application Support/OSRS Academy" || exit 1
+mkdir -p "$HOME/Library/Application Support/Rooscape" && cd "$HOME/Library/Application Support/Rooscape" || exit 1
 # an update the last game downloaded and checked but was closed before it started (it starts them itself, AcademyRelaunch)
 # starts now; else the app's own jar, when there is none here or the app is a newer download
 if [ -f client.jar.new ]; then mv -f client.jar.new client.jar; mv -f client.jar.new.sig client.jar.sig 2>/dev/null; fi
@@ -27,5 +27,5 @@ if ! cmp -s client.jar "$res/client.jar" && ! { signed && current; }; then cp "$
 cp "$res/config.json" config.json
 for d in sprites title; do [ -d "$res/$d" ] && cp -R "$res/$d" .; done
 # the runtime built for this Mac's chip (arm64 or x86_64): one app for both
-exec "$res/../runtime-$(uname -m)/Contents/Home/bin/java" -Xdock:name="OSRS Academy" -Xdock:icon="$res/AppIcon.icns" \
+exec "$res/../runtime-$(uname -m)/Contents/Home/bin/java" -Xdock:name="Rooscape" -Xdock:icon="$res/AppIcon.icns" \
   -jar client.jar --config config.json > client.log 2>&1

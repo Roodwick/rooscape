@@ -102,7 +102,7 @@ MODELS = (HERE / "models.json", HERE.parent / "research/rl/league/bench/models.j
 PAGES = {"/": "home", "/signup": "signup", "/credits": "credits", "/download": "download", "/worlds": "worlds", "/hiscores": "hiscores", "/player": "player", "/rl": "research",
          "/connect": "connect", "/terms": "terms", "/privacy": "privacy", "/iphone": "iphone", "/account": "account", "/forgot": "forgot", "/reset": "reset", "/confirm": "confirm",
          "/admin": "admin", "/map": "map", "/bench": "bench"}
-TITLES = {"home": "OSRS Academy", "signup": "Create account", "credits": "Bug hunters", "download": "Download", "worlds": "Worlds",
+TITLES = {"home": "Rooscape", "signup": "Create account", "credits": "Bug hunters", "download": "Download", "worlds": "Worlds",
           "hiscores": "Hiscores", "player": "Player", "research": "RL model", "connect": "Connect AI or bot", "terms": "Terms", "privacy": "Privacy", "iphone": "On your iPhone", "account": "Account",
           "forgot": "Forgot password", "reset": "New password", "confirm": "Confirm email", "admin": "Staff", "map": "Live map", "bench": "OSRS Academy Bench"}
 # the staff portal's actions (/admin: the world's /api/staff/<action>, platform.live.Staff) and the fields each passes on.
@@ -149,14 +149,14 @@ COMPUTER_COOKIE, COMPUTER_AGE = "ra_computer", 400 * 86400
 COMPUTER_ACTIONS = {"login", "security", "totp_confirm", "totp_off", "totp_keep", "computer_remove", "signout_all"}
 # the mails, by the kind the world names: subject and text ({name} the account, {site} this website)
 MAILS = {
-    "reset": ("Reset your OSRS Academy password", "A password reset was asked for the account {name}.\n\nSet a new password here. The link works once, for 30 minutes:\n{site}/reset?token={token}\n\nIf this was not you, ignore this mail: nothing changes."),
-    "confirm": ("Confirm your email for OSRS Academy", "This address was set as the recovery email of the account {name}.\n\nConfirm it here, within a day:\n{site}/confirm?token={token}\n\nIf this was not you, ignore this mail."),
-    "changed": ("Your OSRS Academy email was changed", "The recovery email of the account {name} was changed to another address. This one no longer recovers it.\n\nIf this was not you, change the account's password: {site}/account"),
-    "removed": ("Your OSRS Academy email was removed", "The recovery email of the account {name} was deleted. This address is no longer kept.\n\nIf this was not you, change the account's password: {site}/account"),
-    "totp_on": ("Two-factor is on for your OSRS Academy account", "Two-factor was turned on for the account {name}. A new computer now asks for a code from the authenticator app.\n\nIf this was not you, reset the password: {site}/forgot"),
-    "totp_off": ("Two-factor is off for your OSRS Academy account", "Two-factor was turned off for the account {name}. Its password alone signs it in.\n\nIf this was not you, reset the password: {site}/forgot"),
-    "totp_lost": ("Two-factor will be turned off on your OSRS Academy account", "Someone reset the password of the account {name} by email and said its authenticator app and recovery codes are lost. Two-factor turns off on {when}.\n\nIf this was not you, sign in with a code from the app before then: that keeps it on. Set your password first: {site}/forgot"),
-    "password": ("Your OSRS Academy password was changed", "The password of the account {name} was changed. Every remembered device and connected AI was signed out.\n\nIf this was not you, reset it: {site}/forgot"),
+    "reset": ("Reset your Rooscape password", "A password reset was asked for the account {name}.\n\nSet a new password here. The link works once, for 30 minutes:\n{site}/reset?token={token}\n\nIf this was not you, ignore this mail: nothing changes."),
+    "confirm": ("Confirm your email for Rooscape", "This address was set as the recovery email of the account {name}.\n\nConfirm it here, within a day:\n{site}/confirm?token={token}\n\nIf this was not you, ignore this mail."),
+    "changed": ("Your Rooscape email was changed", "The recovery email of the account {name} was changed to another address. This one no longer recovers it.\n\nIf this was not you, change the account's password: {site}/account"),
+    "removed": ("Your Rooscape email was removed", "The recovery email of the account {name} was deleted. This address is no longer kept.\n\nIf this was not you, change the account's password: {site}/account"),
+    "totp_on": ("Two-factor is on for your Rooscape account", "Two-factor was turned on for the account {name}. A new computer now asks for a code from the authenticator app.\n\nIf this was not you, reset the password: {site}/forgot"),
+    "totp_off": ("Two-factor is off for your Rooscape account", "Two-factor was turned off for the account {name}. Its password alone signs it in.\n\nIf this was not you, reset the password: {site}/forgot"),
+    "totp_lost": ("Two-factor will be turned off on your Rooscape account", "Someone reset the password of the account {name} by email and said its authenticator app and recovery codes are lost. Two-factor turns off on {when}.\n\nIf this was not you, sign in with a code from the app before then: that keeps it on. Set your password first: {site}/forgot"),
+    "password": ("Your Rooscape password was changed", "The password of the account {name} was changed. Every remembered device and connected AI was signed out.\n\nIf this was not you, reset it: {site}/forgot"),
 }
 # what the site mails in a day (the site must not be a way to mail strangers): to one address, and in all. A
 # confirmation is asked for by whoever types an address, so confirmations spend a share of their own (to one address,
@@ -347,7 +347,7 @@ class Mail:
         if self.backend == "log":
             return log.info("mail to %s: %s\n%s", to, subject, text)
         m = EmailMessage()
-        m["From"], m["To"], m["Subject"] = f"OSRS Academy <{self.sender}>", to, subject
+        m["From"], m["To"], m["Subject"] = f"Rooscape <{self.sender}>", to, subject
         m.set_content(text)
         with self.smtp(self.host, self.port, timeout=10) as s:
             if self.starttls:
