@@ -108,6 +108,7 @@ public final class Mouse implements MouseListener, MouseMotionListener, FocusLis
 	@OriginalMember(owner = "client!ug", name = "mouseMoved", descriptor = "(Ljava/awt/event/MouseEvent;)V")
 	@Override
 	public final synchronized void mouseMoved(@OriginalArg(0) MouseEvent event) {
+		RooscapeStretch.mouse(event); // Rooscape: Stretched Mode: the game's own coordinates
 		AcademyRuneLite.mouseMotion(event); // academy: RuneLite's mouse listeners (the overlay under the mouse)
 		if (instance != null) {
 			idleLoops = 0;
@@ -127,6 +128,7 @@ public final class Mouse implements MouseListener, MouseMotionListener, FocusLis
 	@OriginalMember(owner = "client!ug", name = "mouseDragged", descriptor = "(Ljava/awt/event/MouseEvent;)V")
 	@Override
 	public final synchronized void mouseDragged(@OriginalArg(0) MouseEvent event) {
+		RooscapeStretch.mouse(event); // Rooscape: Stretched Mode: the game's own coordinates
 		int x = event.getX();
 		int y = event.getY();
 		AcademyRuneLite.mouseMotion(event); // academy: RuneLite's mouse listeners (an overlay dragged with Alt)
@@ -143,6 +145,7 @@ public final class Mouse implements MouseListener, MouseMotionListener, FocusLis
 	@OriginalMember(owner = "client!ug", name = "mouseReleased", descriptor = "(Ljava/awt/event/MouseEvent;)V")
 	@Override
 	public final synchronized void mouseReleased(@OriginalArg(0) MouseEvent event) {
+		RooscapeStretch.mouse(event); // Rooscape: Stretched Mode: the game's own coordinates
 		AcademyRuneLite.mouseMotion(event); // academy: RuneLite's mouse listeners (an overlay dropped)
 		if (instance != null) {
 			idleLoops = 0;
@@ -176,6 +179,7 @@ public final class Mouse implements MouseListener, MouseMotionListener, FocusLis
 	@OriginalMember(owner = "client!ug", name = "mousePressed", descriptor = "(Ljava/awt/event/MouseEvent;)V")
 	@Override
 	public final synchronized void mousePressed(@OriginalArg(0) MouseEvent event) {
+		RooscapeStretch.mouse(event); // Rooscape: Stretched Mode: the game's own coordinates
 		if (SwingUtilities.isMiddleMouseButton(event)) {
 			return;
 		}
@@ -221,6 +225,7 @@ public final class Mouse implements MouseListener, MouseMotionListener, FocusLis
 	@OriginalMember(owner = "client!ug", name = "mouseEntered", descriptor = "(Ljava/awt/event/MouseEvent;)V")
 	@Override
 	public final synchronized void mouseEntered(@OriginalArg(0) MouseEvent event) {
+		RooscapeStretch.mouse(event); // Rooscape: Stretched Mode: the game's own coordinates
 		if (instance != null) {
 			idleLoops = 0;
 			currentMouseX = event.getX();

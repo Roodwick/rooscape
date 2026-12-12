@@ -18,6 +18,18 @@ public final class GameCanvas extends Canvas {
 		this.component = component;
 	}
 
+	/** Rooscape: Stretched Mode: the game sizes its canvas in its own pixels; on screen it is the stretched size. */
+	@Override
+	public void setSize(int width, int height) {
+		super.setSize(RooscapeStretch.shownW(width), RooscapeStretch.shownH(height));
+	}
+
+	/** Rooscape: Stretched Mode: what software mode draws through this is enlarged to the canvas on screen. */
+	@Override
+	public Graphics getGraphics() {
+		return RooscapeStretch.graphics(super.getGraphics());
+	}
+
 	@OriginalMember(owner = "client!tm", name = "update", descriptor = "(Ljava/awt/Graphics;)V")
 	@Override
 	public final void update(@OriginalArg(0) Graphics graphics) {

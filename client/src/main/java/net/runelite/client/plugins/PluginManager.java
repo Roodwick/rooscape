@@ -90,6 +90,7 @@ public class PluginManager
 		net.runelite.client.plugins.bugreport.BugReportPlugin.class,
 		net.runelite.client.plugins.bettershiftdrop.BetterShiftDropPlugin.class,
 		net.runelite.client.plugins.escclose.EscClosePlugin.class,
+		net.runelite.client.plugins.stretchedmode.StretchedModePlugin.class, // Rooscape: RuneLite's Stretched Mode (rt4.RooscapeStretch)
 		net.runelite.client.plugins.interfacedebug.InterfaceDebugPlugin.class,
 		net.runelite.client.plugins.overheaddebug.OverheadDebugPlugin.class,
 		net.runelite.client.plugins.varplog.VarpLogPlugin.class
