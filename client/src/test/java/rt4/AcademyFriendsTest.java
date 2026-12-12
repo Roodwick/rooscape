@@ -10,7 +10,7 @@ public class AcademyFriendsTest {
 	/** Share copies the website's download page when the config names a site. */
 	@Test
 	public void theInviteIsTheWebsitesDownloadPage() {
-		assertEquals("Play OSRS Academy with me: https://osrs-academy.org/download",
+		assertEquals("Play Rooscape with me: https://osrs-academy.org/download",
 			AcademyFriends.invite("https://osrs-academy.org", "https://w6.play.osrs-academy.org", "a note"));
 	}
 
@@ -28,7 +28,7 @@ public class AcademyFriendsTest {
 			assertTrue(AcademyFriends.invite(), AcademyFriends.invite().endsWith("download/mac\n"));
 			assertEquals("https://play.example:8443/api/client/download/", AcademyFriends.downloads());
 			GlobalJsonConfig.instance.site_url = "https://site.example/";
-			assertEquals("Play OSRS Academy with me: https://site.example/download", AcademyFriends.invite());
+			assertEquals("Play Rooscape with me: https://site.example/download", AcademyFriends.invite());
 		} finally {
 			GlobalJsonConfig.instance = null;
 		}

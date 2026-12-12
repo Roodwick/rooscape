@@ -656,7 +656,7 @@ async function player() {
     const q = new URLSearchParams(location.search), msg = $('#pl-msg');
     const name = q.get('name') || '';
     $('#pl-name').textContent = shown(name) || 'Player';
-    document.title = `${shown(name)} - Hiscores - OSRS Academy`;
+    document.title = `${shown(name)} - Hiscores - Rooscape`;
     $('#pl-back').href = '/hiscores' + (q.get('world') ? '?world=' + encodeURIComponent(q.get('world')) : '');
     const [status, d] = await get('/api/player?' + new URLSearchParams({ ...(q.get('world') ? { world: q.get('world') } : {}), name })).catch(() => [0, {}]);
     if (status !== 200) { msg.className = 'msg bad'; msg.textContent = d.error || 'The hiscores are unavailable right now.'; return; }

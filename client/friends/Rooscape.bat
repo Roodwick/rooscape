@@ -1,10 +1,10 @@
 @echo off
-rem OSRS Academy (README.txt): double-click to play. friends-zips writes this file with Windows line endings.
+rem Rooscape (README.txt): double-click to play. friends-zips writes this file with Windows line endings.
 cd /d "%~dp0"
 rem opened from inside the zip's preview, Windows unpacks this one file alone: say so instead of failing
 if not exist "runtime\bin\javaw.exe" (
   echo The game has to be unzipped first.
-  echo Right-click the downloaded zip, choose "Extract All", then open "OSRS Academy" in the new folder.
+  echo Right-click the downloaded zip, choose "Extract All", then open "Rooscape" in the new folder.
   pause
   exit /b 1
 )
