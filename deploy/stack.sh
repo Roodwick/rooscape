@@ -293,7 +293,7 @@ up_world() {
     cfg monitor "$host" | put "$data/monitor.json"
     on "( crontab -l 2>/dev/null | grep -v 'backup.sh $w' | grep -v 'health.sh $w' | grep -v 'bugs.py runner $w' | grep -v 'reports.sh $w' | grep -v '/prune.sh --yes' | grep -v '/monitor.py '; \
       ${rs3:+echo '*/5 * * * * ACADEMY_REMOTE=$data ACADEMY_REPORTS_S3=$rs3 $data/current-$w/deploy/host/reports.sh $w >> $data/reports.log 2>&1';} \
-      echo '30 4 * * * ACADEMY_REMOTE=$data${copy:+ ACADEMY_BACKUP_COPY_TO=$copy}${s3:+ ACADEMY_BACKUP_S3=$s3} $data/current-$w/deploy/host/backup.sh $w >> $data/backup.log 2>&1'; \
+      echo '45 1 * * * ACADEMY_REMOTE=$data${copy:+ ACADEMY_BACKUP_COPY_TO=$copy}${s3:+ ACADEMY_BACKUP_S3=$s3} $data/current-$w/deploy/host/backup.sh $w >> $data/backup.log 2>&1'; \
       echo '*/5 * * * * ACADEMY_REMOTE=$data $data/current-$w/deploy/host/health.sh $w'; \
       echo '0 5 * * * ACADEMY_REMOTE=$data bash $data/current-$w/deploy/host/prune.sh --yes >> $data/prune.log 2>&1'; \
       echo '2-59/5 * * * * python3 $data/current-$w/deploy/host/monitor.py $data/monitor.json >> $data/monitor.log 2>&1' ) | crontab -"
