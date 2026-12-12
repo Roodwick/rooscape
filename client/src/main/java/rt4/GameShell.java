@@ -698,6 +698,7 @@ public abstract class GameShell extends Applet implements Runnable, FocusListene
 			canvasHeight = frameHeight;
 			topMargin = 0;
 			instance = this;
+			rooscapeWindowClass();
 			frame = new Frame();
 			frame.setTitle("Jagex");
 			frame.setResizable(true);
@@ -711,7 +712,7 @@ public abstract class GameShell extends Applet implements Runnable, FocusListene
 			if (!AcademyDriver.ENABLED) {
 				frame.toFront();
 			}
-                        frame.setIconImage(new javax.swing.ImageIcon(getClass().getResource("/saradomin.png")).getImage());
+                        frame.setIconImage(new javax.swing.ImageIcon(getClass().getResource("/rooscape.png")).getImage());
 			@Pc(44) Insets insets = frame.getInsets();
 			frame.setSize(insets.left + frameWidth + insets.right, insets.top + frameHeight + insets.bottom);
                         configureTargetFPS();
@@ -737,6 +738,24 @@ public abstract class GameShell extends Applet implements Runnable, FocusListene
             String title = windowTitle(world, host, who == null ? null : AcademyCharacters.shownName(who));
             if (frame != null && !title.equals(frame.getTitle()))
                 frame.setTitle(title);
+        }
+
+        /**
+         * Rooscape: on Linux the window's class (WM_CLASS) is "Rooscape". AWT names it after the main class, which every
+         * 2009scape-based client shares, so the desktop grouped this window with other such games and showed their icon;
+         * rooscape.desktop's StartupWMClass (Rooscape.sh) matches this name. Elsewhere, or if the field is not there, nothing.
+         */
+        static void rooscapeWindowClass() {
+            if (!System.getProperty("os.name", "").startsWith("Linux"))
+                return;
+            try {
+                java.awt.Toolkit toolkit = java.awt.Toolkit.getDefaultToolkit();
+                java.lang.reflect.Field name = toolkit.getClass().getDeclaredField("awtAppClassName");
+                name.setAccessible(true);
+                name.set(null, "Rooscape");
+            } catch (Throwable e) {
+                System.out.println("rooscape: window class not set: " + e);
+            }
         }
 
         /** academy: "OSRS Academy - Express - Zander", as RuneLite's "RuneLite - Zander"; a home build adds its host.
