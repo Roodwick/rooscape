@@ -103,6 +103,9 @@ jre_mac_arm64 := "OpenJDK11U-jre_aarch64_mac_hotspot_11.0.33.1_1.tar.gz"
 jre_mac_arm64_sha256 := "207b126d486e57135b8e82cd7679cfa1c87e9f9c5378f7c5c5aa214ee4b3fea5"
 jre_mac_x86_64 := "OpenJDK11U-jre_x64_mac_hotspot_11.0.33.1_1.tar.gz"
 jre_mac_x86_64_sha256 := "e1ca13a72997986ae348ad38aa661807184295c41ec689b2b28f135a6b9cbb5b"
+# Rooscape: a Linux x64 zip too (Rooscape.sh and the same runtime for Linux)
+jre_linux := "OpenJDK11U-jre_x64_linux_hotspot_11.0.33.1_1.tar.gz"
+jre_linux_sha256 := "e32167b352a56497b0ac401409321c00948e0a4131d9d1f92abf0f901e7bf62d"
 
 # build, then the players' zips in target/friends/ (Windows x64, Mac on Apple silicon or Intel): the client and sprites as `install`
 # puts them, the downloadable client's config (deploy/config.py friends: the Express world's, a `domain`'s public names,
@@ -169,7 +172,14 @@ friends-zips:
         if [ -n "${MAC_SIGN_ID:-}" ]; then friends/mac/notarize.sh "$app"; else codesign --force -s - "$app"; fi
     fi
 
-    for d in "$w" "$m"; do (cd "$out" && zip -qry "$(basename "$d").zip" "$(basename "$d")"); done
+    # Rooscape: the Linux folder, as Windows' with Rooscape.sh (its mode kept in the zip) in place of the .bat
+    fetch "{{jre_linux}}" "{{jre_linux_sha256}}"
+    l="$out/rooscape-linux-x64"
+    stage "$l"
+    mkdir -p "$l/runtime" && tar -xzf "$jre/{{jre_linux}}" -C "$l/runtime" --strip-components 1
+    cp friends/Rooscape.sh "$l/" && chmod 755 "$l/Rooscape.sh" && cp friends/README.txt "$l/"
+
+    for d in "$w" "$m" "$l"; do (cd "$out" && zip -qry "$(basename "$d").zip" "$(basename "$d")"); done
     ls -l "$out"/*.zip
 
 # the Mac zip with its app signed by MAC_SIGN_ID and notarized by Apple (friends/mac/notarize.sh says what it needs);

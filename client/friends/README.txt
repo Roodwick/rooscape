@@ -15,6 +15,10 @@ Mac (macOS 11 or newer, Apple silicon or Intel)
 3. Open System Settings > Privacy & Security, scroll down to Security, click "Open Anyway" beside Rooscape
    and confirm with your password. It asks once.
 
+Linux (x64)
+1. Unzip the downloaded file and keep the folder.
+2. Run Rooscape.sh in the folder (double-click and choose Run, or ./Rooscape.sh in a terminal).
+
 At the login screen click New User, choose a name and a password, and click Create.
 
 The game keeps itself up to date: a new version downloads by itself and starts by itself at the login screen
