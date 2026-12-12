@@ -667,8 +667,10 @@ def env(c: dict, world: str) -> dict:
 def wiki_url(c: dict) -> str:
     """The wiki as the worlds reach it, for the agents' wiki tool: on a public host (a `domain`) its TLS name, since the
     host's own address on the wiki's port is closed from outside and a world's request goes out by that address
-    (else the wiki tool answers "unreachable")."""
-    return c["wiki"].get("url") or (f"https://wiki.{c['domain']}" if c["domain"] else f"http://{c['address']}:{c['wiki']['port']}")
+    (else the wiki tool answers "unreachable"). Rooscape: wiki.world_url wins for the worlds alone (the wiki's container
+    on the world's own Docker network, where stack.sh joins it): toddserver's firewall keeps 443 for home devices, so a
+    world asking the TLS name got no quest guide (Quest Helper: "No step guide for this quest yet")."""
+    return c["wiki"].get("world_url") or c["wiki"].get("url") or (f"https://wiki.{c['domain']}" if c["domain"] else f"http://{c['address']}:{c['wiki']['port']}")
 
 
 def client(c: dict, world: str) -> dict:
