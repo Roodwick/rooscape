@@ -72,7 +72,7 @@ document.addEventListener('click', async e => {
 });
 
 // ---- download ----
-const MY_OS = /iPhone|iPad/.test(navigator.userAgent) ? 'ios' : /Mac/.test(navigator.userAgent) ? 'mac' : /Win/.test(navigator.userAgent) ? 'windows' : '';
+const MY_OS = /iPhone|iPad/.test(navigator.userAgent) ? 'ios' : /Mac/.test(navigator.userAgent) ? 'mac' : /Win/.test(navigator.userAgent) ? 'windows' : /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? 'linux' : '';  // Rooscape: and Linux
 const mb = b => b ? Math.round(b / 1048576) + ' MB' : '';
 // the download buttons, the visitor's own system first
 const platformLinks = (list, cls = 'btn big') => list.map(p => `<a class="${cls}" href="${esc(p.url)}"${p.key === 'ios' ? ' rel="noopener"' : ' download'}>${esc(p.name)}<span>${mb(p.size)}</span></a>`).join('');
