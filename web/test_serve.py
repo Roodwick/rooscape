@@ -1310,3 +1310,17 @@ def test_the_open_ladder_calls_the_house_baseline_and_our_release_and_a_bench_bo
     assert serve.ladder_name("anchor:model", "Released model", "1.1.0") == "RL v1.1.0"
     assert serve.ladder_name("acct/claude-opus-5-5@max", "claude-opus-5-5@max", "") == "Claude Opus 5.5 max"
     assert serve.ladder_name("acct/Tick Perfect", "Tick Perfect", "1.1.0") == "Tick Perfect"
+
+
+def test_rooscape_hidden_pages_answer_404_and_leave_every_page(base):
+    # Rooscape: config.yaml web.hide takes pages away: they and what is under them answer 404, and no page links them
+    serve.Handler.site.hidden = ("/connect", "/research")
+    try:
+        for path in ("/connect", "/connect/", "/research", "/research/view/SHA256SUMS"):
+            assert ask(base + path)[0] == 404, path
+        for path in ("/", "/download", "/worlds"):
+            page = ask(base + path)[2].decode()
+            assert 'href="/connect"' not in page and 'href="/research"' not in page and "Connect your AI" not in page, path
+        assert ask(base + "/")[0] == 200
+    finally:
+        serve.Handler.site.hidden = ()
