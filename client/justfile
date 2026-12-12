@@ -104,8 +104,8 @@ jre_mac_sha256 := "207b126d486e57135b8e82cd7679cfa1c87e9f9c5378f7c5c5aa214ee4b3f
 
 # build, then the players' zips in target/friends/ (Windows x64, Mac arm64): the client and sprites as `install`
 # puts them, the downloadable client's config (deploy/config.py friends: the Express world's, a `domain`'s public names,
-# config.yaml's `friends:` keys over it), a Java 11 runtime and what a player double-clicks: `OSRS Academy.bat` in the
-# Windows folder, `OSRS Academy.app` on a Mac. The JREs are cached in target/jre.
+# config.yaml's `friends:` keys over it), a Java 11 runtime and what a player double-clicks: `Rooscape.bat` in the
+# Windows folder, `Rooscape.app` on a Mac. The JREs are cached in target/jre.
 [group("players' zips")]
 [doc("build, then the players' zips in target/friends/ (Windows x64, Mac arm64) with a Java runtime inside")]
 friends-bundle: build friends-zips
@@ -139,14 +139,14 @@ friends-zips:
     fetch "{{jre_windows}}" "{{jre_windows_sha256}}"
     fetch "{{jre_mac}}" "{{jre_mac_sha256}}"
 
-    w="$out/osrs-academy-windows-x64"
+    w="$out/rooscape-windows-x64"
     stage "$w"
     unzip -q "$jre/{{jre_windows}}" -d "$w/jre.tmp" && mv "$w"/jre.tmp/* "$w/runtime" && rmdir "$w/jre.tmp"
-    sed 's/$/\r/' "friends/OSRS Academy.bat" > "$w/OSRS Academy.bat"
+    sed 's/$/\r/' "friends/Rooscape.bat" > "$w/Rooscape.bat"
     sed 's/$/\r/' friends/README.txt > "$w/README.txt"
 
     # the Mac's is an app: the launcher, the client as its resources, the runtime where jpackage puts one
-    m="$out/osrs-academy-mac-arm64" app="$out/osrs-academy-mac-arm64/OSRS Academy.app"
+    m="$out/rooscape-mac-arm64" app="$out/rooscape-mac-arm64/Rooscape.app"
     stage "$app/Contents/Resources"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/runtime"
     tar -xzf "$jre/{{jre_mac}}" -C "$app/Contents/runtime" --strip-components 1

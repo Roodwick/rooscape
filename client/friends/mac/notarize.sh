@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# notarize.sh <OSRS Academy.app>: sign the app with a Developer ID and have Apple notarize it, so a Mac opens the
+# notarize.sh <Rooscape.app>: sign the app with a Developer ID and have Apple notarize it, so a Mac opens the
 # download with one "downloaded from the internet" question instead of refusing it. Needs:
 #   MAC_SIGN_ID                 the keychain's "Developer ID Application: <name> (<team>)" identity (made once at
 #                               developer.apple.com > Certificates by the team's Account Holder; the Apple Developer
