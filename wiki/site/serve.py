@@ -61,7 +61,7 @@ SHELL = """<!DOCTYPE html>
     <li><a href="/">Main page</a></li><li><a href="/random">Random page</a></li><li><a href="/w/Quests">Quests</a></li>
     <li><a href="/w/Skills">Skills</a></li><li><a href="/w/Skill_training_guides">Training guides</a></li>
     <li><a href="/w/Money_making_guide">Money making</a></li><li><a href="/prices">Prices</a></li><li><a href="/w/Random_events">Random events</a></li></ul></div>
-  <div class="portal"><h3>For agents</h3><ul><li><a href="{api}">This page as JSON</a></li><li><a href="/api">API</a></li></ul></div>
+  <div class="portal"><h3>Data</h3><ul><li><a href="{api}">This page as JSON</a></li><li><a href="/api">API</a></li></ul></div>
 </div>
 <div id="head">
   <nav class="tabs" aria-label="Namespaces"><a class="on" href="{url}">Article</a></nav>
