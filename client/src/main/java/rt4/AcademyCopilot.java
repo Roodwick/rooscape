@@ -36,7 +36,7 @@ public final class AcademyCopilot {
 	static final String OWN = "Your AI is connected", NO_OWN = "No AI here: connect yours under My AI";
 
 	/** All Settings: the tab is there at all. */
-	public static boolean shown = true;
+	public static boolean shown = RooscapeClient.AI; // Rooscape: no co-pilot tab
 	/** The tab is on screen: the setting is on and the player is off Tutorial Island, which teaches 530's own tabs (the Ignore list's among them). */
 	static boolean on() {
 		return shown && Player.inTutorialIsland == 0;
