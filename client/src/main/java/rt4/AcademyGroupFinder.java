@@ -439,7 +439,7 @@ public final class AcademyGroupFinder {
 
 	/** The name icons a fill kind shows (the server's GroupFinder.Kind: people, co-pilots, residents, RL agents, scripted bots). */
 	private static final int[][] KIND_ICONS = {{AcademyNameIcons.HUMAN, AcademyNameIcons.MOBILE}, {AcademyNameIcons.COPILOT}, {AcademyNameIcons.RESIDENT}, {AcademyNameIcons.RL_AGENT}, {AcademyNameIcons.BOT}};
-	private static final String[] KIND_NAMES = {"People", "Co-pilots", "Residents", "RL agents", "Scripted bots"};
+	private static final String[] KIND_NAMES = {"People", "Co-pilots", "Resident bots", "Trained bots", "Scripted bots"}; // Rooscape: bots, never agents
 	private static final String[] LOOTS = {"FFA", "LootShare", "CoinShare"};
 
 	private static int lootColour(int loot) {
@@ -550,6 +550,7 @@ public final class AcademyGroupFinder {
 		for (String[] r : data) {
 			if (!r[0].equals("K")) continue;
 			int k = n(f(r, 1), 0);
+			if (!RooscapeClient.kind(k)) continue; // Rooscape: no AI fill
 			boolean on = f(r, 2).equals("1"), dim = !f(r, 3).isEmpty();
 			int kx = RX + 8;
 			tick(pool, kx, y + 2, on, dim);
@@ -680,6 +681,7 @@ public final class AcademyGroupFinder {
 		for (String[] r : data) {
 			if (!r[0].equals("K")) continue;
 			int k = n(f(r, 1), 0);
+			if (!RooscapeClient.kind(k)) continue; // Rooscape: no AI fill
 			boolean dim = !f(r, 3).isEmpty();
 			tick(pool, x, y + 4, f(r, 2).equals("1"), dim);
 			StringBuilder icons = new StringBuilder();
@@ -763,7 +765,7 @@ public final class AcademyGroupFinder {
 		int y = 0;
 		for (String[] r : data) {
 			if (r[0].equals("M")) y = member(r, y, state < 3);
-			else if (r[0].equals("I")) y = empty("Invited: " + f(r, 1), AcademyQuesting.number(f(r, 2), 0) + "s", "Their place is held while their agent answers.", y);
+			else if (r[0].equals("I")) y = empty("Invited: " + f(r, 1), AcademyQuesting.number(f(r, 2), 0) + "s", "Their place is held while they answer." /* Rooscape: never agents */, y);
 			else if (r[0].equals("E")) {
 				long left = n(f(r, 1), -1);
 				y = empty("Empty place", left > 0 ? String.format("%d:%02d", left / 60, left % 60) : "", f(r, 2), y);
