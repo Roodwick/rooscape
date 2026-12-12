@@ -139,7 +139,7 @@ NAME = re.compile(r"[A-Za-z0-9_ ]{1,12}")  # an account name as the world takes 
 # a plain address (the world's AccountEmail.valid): no comma, bracket or quote, so the mail server reads the one
 # recipient the limits count; at most 254 characters ([email_ok])
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,189}\.[A-Za-z]{2,}")
-DOWNLOADS = {"windows": "Windows", "mac": "Mac (Apple silicon)"}
+DOWNLOADS = {"windows": "Windows", "mac": "Mac (Apple silicon)", "linux": "Linux"}  # Rooscape: and Linux
 WHOLE_MOST = 1 << 20  # a file larger is sent from disk in pieces, never read whole into memory
 REPO = "osrs-academy"  # the public repository's name (the config's repo_name): the folder a clone makes
 # why the released model is the one offered: what the later versions it beats lost (research/rl/experiments.jsonl r39-v4-result, r39-v5k-s1-result)
