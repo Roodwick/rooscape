@@ -212,6 +212,7 @@ public abstract class GameShell extends Applet implements Runnable, FocusListene
 			canvasHeight = 503;
 			canvasWidth = 765;
 		}
+		RooscapeStretch.apply(); // Rooscape: Stretched Mode lays the game out smaller than the window
 		if (GlRenderer.enabled) {
 			GlRenderer.setCanvasSize(canvasWidth, canvasHeight);
 		}
@@ -515,6 +516,7 @@ public abstract class GameShell extends Applet implements Runnable, FocusListene
 			canvas.setSize(canvasWidth, canvasHeight);
 			canvas.setVisible(true);
 			canvasScale = getCurrentDevice().getDefaultConfiguration().getDefaultTransform().getScaleX();
+			canvasScale *= RooscapeStretch.scale; // Rooscape: Stretched Mode's enlargement on top of the screen's own
 			if (frame != null && fullScreenFrame == null) {
 				@Pc(84) Insets insets = frame.getInsets();
 				canvas.setLocation(insets.left + leftMargin, topMargin + insets.top);
