@@ -329,12 +329,13 @@ def test_no_download_passes_through_the_website(base):
 
 def test_the_download_page_offers_four_ways_in_with_first_run_steps_hidden_until_offered():
     page = (serve.HERE / "pages/download.html").read_text()
-    for key in [*serve.DOWNLOADS, "ios", "server"]:
+    # Rooscape: Windows, Mac and Linux, and the source code (no iPhone, no run-your-own)
+    for key in [*serve.DOWNLOADS, "server"]:
         assert f'<div class="panel dl-card" data-os="{key}">' in page, key
-    for key in [*serve.DOWNLOADS, "ios"]:
+    for key in serve.DOWNLOADS:
         assert f'<details class="how" data-os="{key}" hidden>' in page
-    assert "Run anyway" in page and "Open Anyway" in page and 'href="/iphone"' in page
-    assert "just up" in page and "just aws up" in page and 'href="{{link.repo}}" data-needs' in page
+    assert "Run anyway" in page and "Open Anyway" in page and "Rooscape.sh" in page
+    assert 'href="{{link.repo}}" data-needs' in page
 
 
 def test_a_signup_goes_to_the_account_home_with_the_token_and_the_visitors_address():

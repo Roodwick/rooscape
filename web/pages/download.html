@@ -1,6 +1,6 @@
 <section class="hero small">
   <h1>Download</h1>
-  <p class="lead">Play on a Mac, a Windows PC or an iPhone, or run a world of your own. No account yet? <a href="/signup">Create one</a>.</p>
+  <p class="lead">Play on Windows, a Mac or Linux. No account yet? <a href="/signup">Create one</a>.</p>
   <p class="dim" id="build">Asking for the latest build...</p>
 </section>
 
@@ -34,27 +34,22 @@
     </details>
   </div>
 
-  <div class="panel dl-card" data-os="ios">
-    <h2>iPhone and iPad</h2>
-    <p>The same game and worlds, with touch controls.</p>
-    <p class="get"><a class="btn big" href="/iphone">Build it with your Mac</a></p>
-    <p class="dim later">Not on the App Store. You install it from a Mac with your Apple ID; a free Apple ID needs a reinstall every seven days.</p>
-    <details class="how" data-os="ios" hidden>
-      <summary>Install</summary>
+  <div class="panel dl-card" data-os="linux">
+    <h2>Linux</h2>
+    <p>64-bit Linux.</p>
+    <p class="get"><span class="dim">Not available right now.</span></p>
+    <details class="how" data-os="linux" hidden>
+      <summary>First run</summary>
       <ol>
-        <li>On the phone, install Apple's <b>TestFlight</b> app from the App Store.</li>
-        <li>Open the TestFlight link on the phone and tap <b>Accept</b>, then <b>Install</b>.</li>
+        <li>Unzip the downloaded file and keep the folder.</li>
+        <li>Run <b>Rooscape.sh</b> in the folder: double-click it and choose Run, or type <code>./Rooscape.sh</code> in a terminal there.</li>
       </ol>
     </details>
   </div>
 
   <div class="panel dl-card" data-os="server">
-    <h2>Run your own world</h2>
-    <p>Everything is open source: server, client, wiki, website and agents. On Linux with Docker:</p>
-    <pre>git lfs install &amp;&amp; git clone {{repo.clone}}
-cd {{repo.name}} &amp;&amp; just up</pre>
-    <p>Or on AWS, with HTTPS on your own domain:</p>
-    <pre>just aws up --domain example.org</pre>
-    <p class="get"><a class="btn big" href="{{link.repo}}" data-needs>The repository</a></p>
+    <h2>Source code</h2>
+    <p>Rooscape runs on open-source code under the AGPL licence. The code for this server, with Rooscape's changes, is public.</p>
+    <p class="get"><a class="btn big" href="{{link.repo}}" data-needs>The source code</a></p>
   </div>
 </section>
