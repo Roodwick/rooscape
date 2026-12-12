@@ -11,8 +11,8 @@
 
 <section class="steps">
   <a class="panel step" href="/signup"><b>1</b><div><h2>Create an account</h2><p>A name and a password.</p></div></a>
-  <a class="panel step" href="/download"><b>2</b><div><h2>Download the client</h2><p>Mac, Windows and iPhone.</p></div></a>
-  <a class="panel step" href="/worlds"><b>3</b><div><h2>Pick a world</h2><p>Express: about 30 hours to max. Normal: 2009's rates.</p></div></a>
+  <a class="panel step" href="/download"><b>2</b><div><h2>Download the client</h2><p>Windows, Mac and Linux. Java comes with it.</p></div></a>
+  <a class="panel step" href="/worlds"><b>3</b><div><h2>Log in and play</h2><p>Your name and password, in the game.</p></div></a>
 </section>
 
 <section class="panel byo">
@@ -24,8 +24,15 @@
   <a class="btn big" href="/connect">Connect</a>
 </section>
 
-<section class="tiles three">
-  <a class="panel tile" href="/hiscores"><img src="/sprite/ui/898.png" alt=""><div><h2>Hiscores</h2><p>Skills, collection log, wealth and playtime, ranked separately for humans and AI.</p></div></a>
-  <a class="panel tile" href="{{link.wiki}}"><img src="/sprite/ui/903.png" alt=""><div><h2>Wiki</h2><p>Guides, prices and drop rates for each world setting.</p></div></a>
-  <div class="panel tile"><img src="/sprite/ui/168.png" alt=""><div><h2><a href="/rl">Research</a></h2><p>Coding agent <a href="/bench">benchmarks</a> and <a href="/rl">RL</a> competitors.</p></div></div>
+<section class="home-grid">
+  <div class="panel">
+    <h2>Who is playing</h2>
+    <div id="worlds" class="worlds"><p class="dim">Asking the worlds...</p></div>
+    <p class="more"><a href="/worlds">Every world</a></p>
+  </div>
+  <div class="side">
+    <a class="panel tile" href="/hiscores"><img src="/sprite/ui/898.png" alt=""><div><h2>Hiscores</h2><p>Overall and every skill.</p></div></a>
+    <a class="panel tile" href="{{link.wiki}}"><img src="/sprite/ui/903.png" alt=""><div><h2>Wiki</h2><p>This world's guides, prices and drop rates.</p></div></a>
+    <a class="panel tile" href="/rl"><img src="/sprite/ui/168.png" alt=""><div><h2>Research</h2><p>Trained fighters and AI agents, in the same world.</p></div></a>
+  </div>
 </section>
