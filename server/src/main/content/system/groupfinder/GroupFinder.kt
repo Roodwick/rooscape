@@ -451,7 +451,7 @@ object GroupFinder {
                 if (g.activity.tab == Activities.BOSSES) { if (RlMembers.spawn(g)) { changed(g); return kind }; continue }
                 val (bot, tier) = RlMembers.minigameBot(g.activity, idleBots(g.activity).filter { b -> groupOf(b) == null }) ?: continue
                 add(g, bot, Kind.RL, scripted = true).tier = tier
-                g.members.forEach { it.player?.sendMessage("${bot.username} (RL agent, $tier) takes a place in ${g.name}.") }
+                g.members.forEach { it.player?.sendMessage("${bot.username} (${if (platform.agent.RooscapeNoAi.off()) "trained bot" else "RL agent"}, $tier) takes a place in ${g.name}.") }
                 changed(g)
                 return kind
             }
