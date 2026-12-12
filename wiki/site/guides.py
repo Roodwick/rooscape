@@ -332,6 +332,5 @@ def render_html(g: dict, title_of: dict[str, str], icon_of) -> str:
     parts.append("</ol>")
     if g.get("differences"):
         parts.append(f'<h2 id="This_world_differs">This world differs</h2><p>{html.escape(g["differences"])}</p>')
-    parts.append(f'<p class="agent-note">For agents: <a href="/api/guide/{html.escape(g["quest"].split("/")[-1])}">this guide as JSON</a>; '
-                 f'the game\'s quest_helper tool reads the same steps.</p></div>')
+    parts.append(f'<p class="agent-note"><a href="/api/guide/{html.escape(g["quest"].split("/")[-1])}">This guide as JSON</a>.</p></div>')  # Rooscape: no word of AI play
     return "".join(parts)
