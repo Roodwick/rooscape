@@ -27,12 +27,12 @@ sha=$(sha256sum client.jar | cut -d" " -f1)
 python3 -c "import sys,zipfile; z=zipfile.ZipFile(\"client.jar\"); r=lambda n: z.read(n).decode().strip() if n in z.namelist() else \"-\"; print(\"ROOSCAPE-JAR\", sys.argv[1], r(\"academy-build.txt\"), r(\"academy-stamp.txt\"), r(\"academy-update-key.txt\"))" "$sha"'
 echo "Asking toddserver for the built client (sudo password for toddserver):"
 answer=$(remote "$read_jar" | tr -d '\r') || true
-line=$(printf '%s\n' "$answer" | grep '^ROOSCAPE-JAR ' | tail -1) || true
+line=$(printf '%s\n' "$answer" | grep -o 'ROOSCAPE-JAR .*' | tail -1) || true
 [ -n "$line" ] || { printf '%s\n' "$answer"; echo "release-client: toddserver did not answer with the jar"; exit 1; }
 read -r _ sha build stamp pub <<<"$line"
 [[ $sha =~ ^[0-9a-f]{64}$ && $stamp =~ ^[0-9]+$ && $build =~ ^[0-9a-z-]+$ ]] || { echo "release-client: unexpected answer: $line"; exit 1; }
 mine=$(openssl pkey -in "$key" -pubout -outform DER | openssl base64 -A)
-[ "$pub" = "$mine" ] || { echo "release-client: the jar on toddserver carries another public key, not $key's: install the rooscape branch first"; exit 1; }
+[ "$pub" = "$mine" ] || { echo "release-client: the jar on toddserver (build $build) carries another public key, not $key's: build and place the client from the rooscape branch first (just client place)"; exit 1; }
 sig=$(python3 -c 'import sys; sys.stdout.buffer.write(bytes.fromhex(sys.argv[1]))' "$sha" | openssl pkeyutl -sign -inkey "$key" -pkeyopt digest:sha256 | openssl base64 -A)
 stampsig=$(printf '%s:%s' "$stamp" "$sha" | openssl dgst -sha256 -sign "$key" | openssl base64 -A)
 echo "Signed build $build ($sha). Placing it (sudo password for toddserver again):"
@@ -44,5 +44,5 @@ build=$(python3 /home/rooscape/rooscape-src/deploy/client_files.py client.jar cl
 echo "ROOSCAPE-PLACED $build"; ls -l /home/rooscape/osrs-academy/web/client/version.json "/home/rooscape/osrs-academy/web/client/$build"'
 out=$(remote "$place" "$sha" "$sig" "$stampsig" | tr -d '\r')
 echo "$out" | grep -v '^\[sudo\]'
-echo "$out" | grep -q "^ROOSCAPE-PLACED $build" || { echo "release-client: not placed"; exit 1; }
+echo "$out" | grep -q "ROOSCAPE-PLACED $build" || { echo "release-client: not placed"; exit 1; }
 echo "release-client: build $build is signed and on the website's downloads"
