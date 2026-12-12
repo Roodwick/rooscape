@@ -68,8 +68,8 @@ object ClientJar {
         return b != required && ships.subList(0, r).any { it["client"] == b }
     }
 
-    /** The friends' zips by the system a download names (client/justfile friends-bundle). */
-    val DOWNLOADS = mapOf("windows" to "rooscape-windows-x64.zip", "mac" to "rooscape-mac-arm64.zip")
+    /** The friends' zips by the system a download names (client/justfile friends-bundle). Rooscape: and Linux's. */
+    val DOWNLOADS = mapOf("windows" to "rooscape-windows-x64.zip", "mac" to "rooscape-mac-arm64.zip", "linux" to "rooscape-linux-x64.zip")
 
     /** The zips the last ship placed in [dir], by system: {file, size, sha256 (the ship's <zip>.sha256; null without one)}. The website's download buttons are these. */
     fun downloads(dir: File = dir()): Map<String, Map<String, Any?>> =
