@@ -29,4 +29,5 @@ def test_no_ai_count_or_tag():
     s = code()
     assert not re.search(r'\["ai",\s*"AI"\]', s), "the online count's AI entry is back"
     assert not re.search(r'>\s*AI\s*<', s), "a character's AI tag is back"
+    assert not re.search(r'"(?:AI|RL)"', s), "an AI or RL label is back (the trained bots are Trained bots)"
     assert "iPhone" not in s
