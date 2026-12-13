@@ -45,6 +45,6 @@ public class StretchedModePlugin extends Plugin
 
 	private void update(boolean on)
 	{
-		RooscapeStretch.set(on, config.scalingFactor(), config.integerScaling(), config.increasedPerformance());
+		RooscapeStretch.set(on, config.scalingFactor(), config.integerScaling(), config.increasedPerformance(), config.sharp3d());
 	}
 }

@@ -23,7 +23,7 @@ public final class RooscapeStretch {
 	static final int MIN_W = 765, MIN_H = 534;
 
 	/** The plugin's switch and options (the plugin sets them: [set]). */
-	private static volatile boolean on, integer, fast;
+	private static volatile boolean on, integer, fast, sharp3d;
 	private static volatile int percent = 50;
 
 	/** The scale now applied: screen pixels (before any high-DPI factor) to one game pixel; 1 when off. */
@@ -117,10 +117,18 @@ public final class RooscapeStretch {
 		return g;
 	}
 
-	/** Whether the frame is drawn by RooscapeSharpStretch: stretched by a scale that is not a whole number, not the fast option. */
+	/**
+	 * Whether the frame is drawn by RooscapeSharpStretch: stretched, not the fast option, by a scale that is not a whole
+	 * number or with the sharp 3D world (which it lays over the enlarged frame).
+	 */
 	static boolean sharp() {
 		double s = scale;
-		return s != 1.0 && s != Math.rint(s) && !fast;
+		return s != 1.0 && !fast && (s != Math.rint(s) || sharp3d);
+	}
+
+	/** Whether the 3D world is drawn at the screen's resolution (RooscapeHiRes): stretched in a window, the option on, not the fast option. */
+	static boolean hiRes() {
+		return scale != 1.0 && sharp3d && !fast && GameShell.fullScreenFrame == null;
 	}
 
 	/** A position on the canvas on screen as the game's own (one direction). */
@@ -141,6 +149,12 @@ public final class RooscapeStretch {
 	 * window's size is not the one it last saw (client.mainRedraw), so the size it last saw is forgotten.
 	 */
 	public static void set(boolean on, int percent, boolean integer, boolean fast) {
+		set(on, percent, integer, fast, false);
+	}
+
+	/** As above, and [sharp3d]: the 3D world drawn at the screen's resolution (RooscapeHiRes). */
+	public static void set(boolean on, int percent, boolean integer, boolean fast, boolean sharp3d) {
+		RooscapeStretch.sharp3d = sharp3d;
 		boolean changed = on != RooscapeStretch.on || percent != RooscapeStretch.percent || integer != RooscapeStretch.integer;
 		RooscapeStretch.on = on;
 		RooscapeStretch.percent = percent;
