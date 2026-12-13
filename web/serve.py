@@ -76,6 +76,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import rooscape_noai  # Rooscape: no word of AI play on the site
 import rooscape_maphide  # Rooscape: nobody in the Wilderness on the live map
+import rooscape_reports  # Rooscape: the staff portal's Player reports tab
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -101,6 +102,7 @@ STAFF = {"me": (), "staff": (), "log": ("target", "limit"), "reports": (), "dism
          # the Capacity page: the host agent's operation, asked of the agent once the world says the owner may
          "capacity": ("op", "target", "role", "preset")}
 # the staff actions about an account, the sign-in itself or the host: asked of the account home, whatever world the portal shows
+STAFF.update(rooscape_reports.STAFF)  # Rooscape: the Player reports tab's actions
 STAFF_HOME = {"account", "reset", "delete", "verify", "totp_begin", "totp_confirm", "capacity"}
 # what the host agent takes (deploy/host/hostagent.py checks them again): its operations, an added world's name, a role or preset
 CAPACITY_OPS = ("list", "add", "stop", "start", "remove")
@@ -1239,6 +1241,7 @@ class Handler(BaseHTTPRequestHandler):
         body = "\0doc\0" if doc else (HERE / "pages" / f"{name}.html").read_text()
         if not s.ai_play:  # Rooscape: no word of AI play
             body = rooscape_noai.page(name, body)
+        body = rooscape_reports.page(name, body)  # Rooscape: the Player reports tab
         text = (HERE / "pages" / "shell.html").read_text().replace("{{body}}", body)
         text = re.sub(r"\{\{([a-z.]+)\}\}", lambda m: fill.get(m[1], ""), text)
         text = unlinked(text, s.hidden)
@@ -1291,8 +1294,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.page("research", doc=doc) if doc else self.page("missing", 404)
             if not self.site.ai_play and path in rooscape_noai.STATIC:  # Rooscape: no AI play, so not its files
                 return self.page("missing", 404)
-            if path == "/static/site.js" and not self.site.ai_play:  # Rooscape: no word of AI play
-                return self.send(200, rooscape_noai.site_js((HERE / "static" / "site.js").read_text()).encode(), "text/javascript", {"Cache-Control": "max-age=3600"})
+            if path == "/static/site.js":  # Rooscape: no word of AI play; the Player reports tab
+                js = (HERE / "static" / "site.js").read_text()
+                js = js if self.site.ai_play else rooscape_noai.site_js(js)
+                return self.send(200, rooscape_reports.site_js(js).encode(), "text/javascript", {"Cache-Control": "max-age=3600"})
             for prefix, root, age in (("/static/", HERE / "static", 3600), ("/sprite/", self.sprites, 86400), ("/font/", self.fonts, 86400)):
                 if path.startswith(prefix):
                     return self.file(root, path[len(prefix):], age)
