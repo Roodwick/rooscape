@@ -8,7 +8,7 @@ package rt4;
  */
 public final class AcademyHotkeys {
 	/** The tabs, as their buttons' first op reads. "Co-pilot" is the client's own tab; "Report a bug" opens its box (AcademyBugReport). */
-	public static final String[] TABS = {"Combat Styles", "Stats", "Quest List", "Inventory", "Worn Equipment", "Prayer List", "Magic Spellbook", "Friends List", AcademyCopilot.TAB_NAME, "Clan Chat", "Options", "Follower Details", "Emotes", "Music Player", AcademyBugReport.KEY_NAME};
+	public static final String[] TABS = {"Combat Styles", "Stats", "Quest List", "Inventory", "Worn Equipment", "Prayer List", "Magic Spellbook", "Friends List", RooscapeClient.tabKey(AcademyCopilot.TAB_NAME), "Clan Chat", "Options", "Follower Details", "Emotes", "Music Player", AcademyBugReport.KEY_NAME};
 	/** Each tab's key: 0 none, else the client's own key code (1-12 are F1-F12). */
 	public static final int[] keys = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 12};
 
