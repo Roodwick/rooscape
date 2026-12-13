@@ -102,3 +102,27 @@ def test_just_up_keeps_the_safety_start_in_the_crontab():
         if "crontab" in l and not l.lstrip().startswith("#"):
             for dropped in re.findall(r"grep -v '([^']+)'", l):
                 assert dropped.replace("$w", "express") not in line, dropped
+
+
+def test_after_a_good_start_the_alerts_stay_quiet_a_while_and_a_running_world_is_left_alone(tmp_path):
+    # the monitor would post "recovered" for a restart it was never allowed to alert about (02:47 AM, 2026-12-13)
+    # Given a fake monitor.py that logs its arguments
+    def with_monitor(d):
+        m = d / "data/current-express/deploy/host"
+        m.mkdir(parents=True)
+        (m / "monitor.py").write_text(f"import sys\nopen({str(d / 'monitor')!r}, 'a').write(' '.join(sys.argv[2:]) + '\\n')\n")
+        return d / "monitor"
+    for mode in ("start", "restart"):
+        d = tmp_path / mode
+        d.mkdir()
+        log = with_monitor(d)
+        r, _ = run(d, 0, mode=mode)
+        assert r.returncode == 0, r.stdout + r.stderr
+        said = log.read_text().splitlines()
+        assert "unsilence" not in "\n".join(said), said
+        assert said[-1] == "silence load 0.34" and "silence world. 0.34" in said, said
+    d = tmp_path / "running"
+    d.mkdir()
+    log = with_monitor(d)
+    r, calls = run(d, 0, mode="start", env_extra={"FAKE_RUNNING": "true"})
+    assert r.returncode == 0 and not log.exists() and "docker start" not in calls
