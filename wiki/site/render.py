@@ -51,11 +51,18 @@ def url(title: str) -> str:
 # where the first world's agent layer answers: the Connect your AI links are written into the pages at build time
 AGENT_URL = (os.environ.get("AGENT_URL") or "http://localhost:7796").rstrip("/")
 DOWNLOADS_URL = (os.environ.get("DOWNLOADS_URL") or AGENT_URL + "/api/client/download").rstrip("/") + "/"
+# Rooscape: the website's live map (https://<domain>/map), where a tile link goes when set (deploy/config.py wiki_args);
+# without it a tile is plain text, as upstream's
+MAP_URL = (os.environ.get("MAP_URL") or "").rstrip("/")
 
 
 def tile_link(x: int, y: int, z: int = 0, label: str | None = None) -> str:
     """A coordinate for both readers: the numbers as text behind a map pin."""
     text = label or f"{x}, {y}, {z}"
+    if MAP_URL:  # Rooscape: the pin opens the website's live map at the tile (RooscapeMapTile)
+        return (f'<a class="tile" href="{MAP_URL}?tile={x},{y},{z}" title="Show on map">'
+                f'<svg class="pin" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0a6 6 0 0 0-6 6c0 4.5 6 10 6 10s6-5.5 '
+                f'6-10a6 6 0 0 0-6-6z"/><circle cx="6" cy="6" r="2.3" fill="#fff"/></svg><code>{html.escape(text)}</code></a>')
     return (f'<span class="tile">'
             f'<svg class="pin" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0a6 6 0 0 0-6 6c0 4.5 6 10 6 10s6-5.5 '
             f'6-10a6 6 0 0 0-6-6z"/><circle cx="6" cy="6" r="2.3" fill="#fff"/></svg><code>{html.escape(text)}</code></span>')
