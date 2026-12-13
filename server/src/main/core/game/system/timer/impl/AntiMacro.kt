@@ -62,6 +62,7 @@ class AntiMacro : PersistTimer(0, "antimacro", isAuto = true), Commands {
     private fun canSpawn(entity: Entity) : Boolean {
         if (entity.zoneMonitor.isRestricted(ZoneRestriction.RANDOM_EVENTS))
             return false
+        if (entity is Player && content.event.random.RooscapeRandomEvents.blocked(entity)) return false // Rooscape: quest places, near banks
 
         val current = getAttribute<RandomEventNPC?>(entity, EVENT_NPC, null)
         if (current != null)
