@@ -42,11 +42,22 @@ public interface StretchedModeConfig extends Config
 	@ConfigItem(
 		keyName = "increasedPerformance",
 		name = "Increased performance mode",
-		description = "Uses a fast algorithm when stretching (nearest neighbour), lowering quality but increasing performance. Off, the picture is stretched sharp: every pixel crisp, only its edges blended.",
+		description = "Uses a fast algorithm when stretching (nearest neighbour), lowering quality but increasing performance. Off, the picture is stretched sharp: every pixel crisp, only its edges blended. On, the 3D world is enlarged too (no sharp 3D world).",
 		position = 3
 	)
 	default boolean increasedPerformance()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "sharp3d",
+		name = "Sharp 3D world",
+		description = "Draws the 3D world at your screen's full resolution instead of enlarging it, so it is as sharp as the screen allows; the interface is still enlarged. Takes more CPU: turn it off if the game slows down.",
+		position = 4
+	)
+	default boolean sharp3d()
+	{
+		return true;
 	}
 }

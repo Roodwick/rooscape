@@ -94,12 +94,22 @@ public final class RooscapeSharpStretch {
 			| (((a & 0xff) * v + (b & 0xff) * w) >> 8);
 	}
 
-	/** The screen pixels [sx0, sx1) x [sy0, sy1) of the picture worked out from [px], the game's frame [gw] wide. */
+	/** The screen pixels [sx0, sx1) x [sy0, sy1) of the picture worked out from [px], the game's frame, rows [gw] long. */
 	static void fill(int[] px, int gw, int[] dst, int sw, int sx0, int sy0, int sx1, int sy1) {
+		// Rooscape: the sharp 3D world (RooscapeHiRes): where nothing was drawn over the world, its own pixels
+		boolean live = RooscapeHiRes.live() && RooscapeHiRes.hiW == sw && RooscapeHiRes.downW == gw;
+		int[] hi = RooscapeHiRes.hi, down = RooscapeHiRes.down;
+		int hl = RooscapeHiRes.hl, hr = RooscapeHiRes.hr, ht = RooscapeHiRes.ht, hb = RooscapeHiRes.hb;
 		for (int y = sy0; y < sy1; y++) {
 			int r0 = y0[y] * gw, r1 = y1[y] * gw, wy = yw[y], o = y * sw;
+			boolean world = live && y >= ht && y < hb;
 			for (int x = sx0; x < sx1; x++) {
 				int a = x0[x], b = x1[x], wx = xw[x];
+				if (world && x >= hl && x < hr && px[r0 + a] == down[r0 + a] && (wx == 0 || px[r0 + b] == down[r0 + b])
+					&& (wy == 0 || px[r1 + a] == down[r1 + a] && (wx == 0 || px[r1 + b] == down[r1 + b]))) {
+					dst[o + x] = hi[o + x];
+					continue;
+				}
 				int top = mix(px[r0 + a], px[r0 + b], wx);
 				dst[o + x] = wy == 0 ? top : mix(top, mix(px[r1 + a], px[r1 + b], wx), wy);
 			}
@@ -111,10 +121,13 @@ public final class RooscapeSharpStretch {
 	 * canvas), sharp, for the game's rectangle [x, y, w, h] it redrew. False when this is not the sharp case, and the
 	 * caller draws as it always did.
 	 */
-	public static boolean draw(Graphics g, int[] px, int gw, int gh, int x, int y, int w, int h) {
+	public static boolean draw(Graphics g, int[] px, int bw, int bh, int x, int y, int w, int h) {
 		double s = RooscapeStretch.scale;
-		if (!RooscapeStretch.sharp() || !(g instanceof Graphics2D) || gw != GameShell.canvasWidth || gh != GameShell.canvasHeight
-			|| px == null || px.length < gw * gh) {
+		// the game's picture is its canvas's size; the frame holding it can be wider and taller (DisplayMode makes the
+		// software frame the window's size, the game then draws in its top left corner): its width is the row length
+		int gw = GameShell.canvasWidth, gh = GameShell.canvasHeight;
+		if (!RooscapeStretch.sharp() || !(g instanceof Graphics2D) || bw < gw || bh < gh || gw <= 0 || gh <= 0
+			|| px == null || px.length < bw * gh) {
 			return false;
 		}
 		int sw = RooscapeStretch.shownW(gw), sh = RooscapeStretch.shownH(gh);
@@ -125,7 +138,7 @@ public final class RooscapeSharpStretch {
 		if (sx0 >= sx1 || sy0 >= sy1) {
 			return true;
 		}
-		fill(px, gw, out, sw, sx0, sy0, sx1, sy1);
+		fill(px, bw, out, sw, sx0, sy0, sx1, sy1);
 		Graphics2D g2 = (Graphics2D) g;
 		java.awt.geom.AffineTransform was = g2.getTransform();
 		java.awt.Shape clip = g2.getClip();
