@@ -44,4 +44,27 @@ class RooscapeNoAiTest {
         assertFalse(RooscapeNoAi.aiPath("/api/devicesx"))
         assertFalse(RooscapeNoAi.aiPath("/tokenx"))
     }
+
+    @Test fun playersReadBotsNeverAgents() {
+        RooscapeNoAi.off = { true }
+        assertEquals("Trained bots", content.system.groupfinder.GroupFinder.Kind.RL.label)
+        assertEquals("trained bot", RooscapeNoAi.shown("RL agent"))
+        assertEquals("Scripted bots", content.system.groupfinder.GroupFinder.Kind.BOT.label)
+        RooscapeNoAi.off = { false }
+        assertEquals("RL agents", content.system.groupfinder.GroupFinder.Kind.RL.label)
+    }
+
+    /** The Group Finder's player-facing lines name the trained bots only through RooscapeNoAi.shown: an upstream line that
+     *  writes "RL agent" itself fails here. */
+    @Test fun theGroupFinderSaysRlAgentOnlyThroughShown() {
+        val dir = java.io.File("src/main/content/system/groupfinder")
+        for (f in dir.listFiles()!!.filter { it.extension == "kt" }) {
+            f.readLines().forEachIndexed { i, line ->
+                if (line.trim().let { it.startsWith("*") || it.startsWith("/**") }) return@forEachIndexed
+                val code = line.substringBefore("//").replace(Regex("""/\*.*?\*/"""), "")
+                val bare = code.replace("RooscapeNoAi.shown(\"RL agent\")", "").replace("RL(\"RL agents\")", "")
+                assertFalse(bare.contains("\"RL agent") || bare.contains("RL agent,"), "${f.name}:${i + 1}: $line")
+            }
+        }
+    }
 }

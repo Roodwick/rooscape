@@ -33,8 +33,9 @@ import platform.bots.NameIcon
  */
 object GroupFinder {
     /** The kinds a place can be filled with: the name icons' kinds, grouped (platform.bots.NameIcon). */
-    enum class Kind(val label: String) {
+    enum class Kind(upstream: String) {
         PEOPLE("People"), COPILOT("Co-pilots"), RESIDENT("Residents"), RL("RL agents"), BOT("Scripted bots");
+        val label: String = upstream; get() = platform.agent.RooscapeNoAi.shown(field) // Rooscape: bots, never agents
         val bit: Int get() = 1 shl ordinal
     }
 
@@ -451,7 +452,7 @@ object GroupFinder {
                 if (g.activity.tab == Activities.BOSSES) { if (RlMembers.spawn(g)) { changed(g); return kind }; continue }
                 val (bot, tier) = RlMembers.minigameBot(g.activity, idleBots(g.activity).filter { b -> groupOf(b) == null }) ?: continue
                 add(g, bot, Kind.RL, scripted = true).tier = tier
-                g.members.forEach { it.player?.sendMessage("${bot.username} (${if (platform.agent.RooscapeNoAi.off()) "trained bot" else "RL agent"}, $tier) takes a place in ${g.name}.") }
+                g.members.forEach { it.player?.sendMessage("${bot.username} (${platform.agent.RooscapeNoAi.shown("RL agent")}, $tier) takes a place in ${g.name}.") }
                 changed(g)
                 return kind
             }
