@@ -60,8 +60,8 @@ public class AcademyChatQuickChatTest {
 			assertFalse(AcademyChat.isQuickChatButton(c));
 			assertFalse(c.hidden);
 		}
-		// 530's own ways into quick chat still go: the chat box's buttons, a friend's row, a private message's line
-		for (Component c : new Component[] {button("Public Quick Chat", "Clan Quick Chat"), button("Message", "Quick Message"), button("Quick Response")}) {
+		// 530's own ways into quick chat still go: the chat box's buttons, a private message's line (a friend's row: RooscapeQuickChatTest)
+		for (Component c : new Component[] {button("Public Quick Chat", "Clan Quick Chat"), button("Quick Response")}) {
 			assertTrue(AcademyChat.isQuickChatButton(c));
 			assertTrue(c.hidden);
 		}
