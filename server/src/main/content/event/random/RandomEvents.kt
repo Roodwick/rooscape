@@ -133,6 +133,7 @@ enum class RandomEvents(val npc: RandomEventNPC, val loot: WeightBasedTable? = n
                 if (!ServerConstants.INAUTHENTIC_CANDLELIGHT_RANDOM && event == CANDLELIGHT) {
                     continue
                 }
+                if (RooscapeRandomEvents.off(event)) continue // Rooscape: events switched off
                 for (id in event.skillIds) {
                     val list = skillMap[id] ?: ArrayList<RandomEvents>().also { skillMap[id] = it }
                     list.add (event)
