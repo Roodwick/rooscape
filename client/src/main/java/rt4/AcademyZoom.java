@@ -32,7 +32,7 @@ public final class AcademyZoom {
 		if (overMinimap) {
 			minimap = Math.max(MINIMAP_MIN, Math.min(MINIMAP_MAX, minimap + wheel * MINIMAP_STEP)); // wheel up (negative) zooms in
 		} else if (overScene()) {
-			Camera.ZOOM = Math.max(CAMERA_MIN, Math.min(CAMERA_MAX, Camera.ZOOM + wheel * CAMERA_STEP));
+			Camera.ZOOM = RooscapeCamera.wheel(Camera.ZOOM, wheel); // Rooscape: Camera plugin (upstream: CAMERA_MIN to CAMERA_MAX by CAMERA_STEP)
 		} else {
 			return;
 		}

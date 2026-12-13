@@ -104,11 +104,11 @@ public class Camera {
 
 	@OriginalMember(owner = "client!gn", name = "b", descriptor = "(B)V")
 	public static void clampCameraAngle() {
-		if (pitchTarget < 128) {
-			pitchTarget = 128;
+		if (pitchTarget < RooscapeCamera.minPitch()) { // Rooscape: Camera plugin (upstream: 128)
+			pitchTarget = RooscapeCamera.minPitch(); // Rooscape
 		}
-		if (pitchTarget > 383) {
-			pitchTarget = 383;
+		if (pitchTarget > RooscapeCamera.maxPitch()) { // Rooscape: Camera plugin (upstream: 383)
+			pitchTarget = RooscapeCamera.maxPitch(); // Rooscape
 		}
 		yawTarget = mod(yawTarget, 2047.0d);
 		@Pc(33) int tileX = cameraX >> 7;
