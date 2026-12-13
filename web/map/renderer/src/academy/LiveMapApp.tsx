@@ -40,7 +40,7 @@ import { SidePanel, livePanel } from "./SidePanel";
 const PHONE_MAX_DISTANCE = 96;
 const NO_CACHE = { match: async () => undefined, matchAll: async () => [], put: async () => undefined } as unknown as Cache;
 const fmt = (n: number) => Number(n).toLocaleString("en-US");
-const KINDS: [string, string][] = [["humans", "Humans"], ["rl", "RL agents"], ["bots", "Game bots"]]; // Rooscape: no AI play, so no AI count
+const KINDS: [string, string][] = [["humans", "Humans"], ["rl", "Trained bots"], ["bots", "Game bots"]]; // Rooscape: no AI play, so no AI count; bots, never RL
 
 type Loaded = { mapViewer: MapViewer; players: Players; squares: Set<number>; squaresV: number; first?: First };
 /** The replay a task's link opens in the live map's place (the Bench's play icons), and the list it was picked from. */
