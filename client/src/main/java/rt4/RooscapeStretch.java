@@ -117,6 +117,12 @@ public final class RooscapeStretch {
 		return g;
 	}
 
+	/** Whether the frame is drawn by RooscapeSharpStretch: stretched by a scale that is not a whole number, not the fast option. */
+	static boolean sharp() {
+		double s = scale;
+		return s != 1.0 && s != Math.rint(s) && !fast;
+	}
+
 	/** A position on the canvas on screen as the game's own (one direction). */
 	static int game(int shown, double scale) {
 		return scale == 1.0 ? shown : (int) Math.floor(shown / scale);
