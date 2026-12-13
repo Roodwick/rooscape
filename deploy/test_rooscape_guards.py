@@ -96,3 +96,21 @@ def test_the_client_trusts_only_rooscapes_update_key():
 def test_rooscapes_own_scripts_are_there():
     for f in ("release-client.sh", "phase2-config.py", "noai-config.py", "upstream-check.py"):
         assert (ROOT / "deploy/rooscape" / f).is_file(), f
+
+
+def test_just_up_keeps_the_daily_upstream_check_in_the_crontab():
+    # stack.sh rewrites the crontab at every `just up`: it reads the old one and drops only lines it names. None of those
+    # names may match the upstream check's line (claude/05-UPSTREAM-UPDATES.md), and no crontab is written from nothing
+    line = "30 8 * * * cd /home/rooscape/rooscape-src && python3 deploy/rooscape/upstream-check.py --post >> /home/rooscape/upstream-check/check.log 2>&1"
+    stack = text("deploy/stack.sh")
+    writes = [l for l in stack.splitlines() if "crontab" in l and not l.lstrip().startswith("#")]
+    assert writes
+    for l in writes:
+        for dropped in re.findall(r"grep -v '([^']+)'", l):
+            assert dropped.replace("$w", "express") not in line, dropped
+    lines = stack.splitlines()
+    for i, l in enumerate(lines):
+        if "| crontab -" in l and not l.lstrip().startswith("#"):
+            assert "crontab -l" in "\n".join(lines[max(0, i - 6):i + 1]), f"stack.sh:{i + 1} writes a crontab without reading the old one"
+    # the lines of worlds that are gone: only upstream's own scripts are ever dropped there
+    assert "(backup\\.sh|health\\.sh|reports\\.sh|bugs\\.py)" in stack
