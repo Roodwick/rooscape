@@ -422,7 +422,7 @@ class ScriptAPI(private val bot: Player) {
         val vec = Vector.betweenLocs(bot.location, loc)
         val norm = vec.normalized()
         val tiles = kotlin.math.min(kotlin.math.floor(vec.magnitude()).toInt(), ServerConstants.MAX_PATHFIND_DISTANCE - 1)
-        val loc = bot.location.transform(norm * tiles)
+        val loc = RooscapeWalk.target(bot.location, loc) // Rooscape: upstream's bot.location.transform(norm * tiles) never moves one diagonal step
         bot.pulseManager.run(object : MovementPulse(bot, loc) { override fun pulse() : Boolean { return true } })
     }
 
