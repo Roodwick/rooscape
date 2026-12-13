@@ -145,6 +145,7 @@ COPY research/orb/web/ifaces.js /orb/web/ifaces.js
 COPY --from=mapbuild /orb/renderer/build-map /orb/renderer/build-map
 COPY web/serve.py ./
 COPY web/rooscape_noai.py ./
+COPY web/rooscape_maphide.py ./
 COPY web/pages ./pages
 COPY web/static ./static
 COPY web/credits.json ./

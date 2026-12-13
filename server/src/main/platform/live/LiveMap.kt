@@ -48,7 +48,7 @@ object LiveMap {
     fun tick(online: List<Player>, now: Long = System.currentTimeMillis(), max: Int = MAX_PLAYERS) {
         if (now - sampledAt in 0 until SAMPLE_MS) return
         sampledAt = now
-        val visible = online.filter { !it.isInvisible }
+        val visible = online.filter { !it.isInvisible && !RooscapeMapHide.hidden(it) } // Rooscape: nobody in the Wilderness, ever
         val shown = Feed.capped(visible, max)
         val rest = if (shown.size == visible.size) emptyList() else shown.toHashSet().let { drawn ->
             visible.filter { it !in drawn }.map { Spot(Live.key(it), it.location.x, it.location.y, it.location.z) }
@@ -122,6 +122,7 @@ object LiveMap {
      */
     fun player(name: String, now: Long = System.currentTimeMillis()): Map<String, Any?>? {
         val key = Live.key(name)
+        if (!RooscapeMapHide.onMap(key, synchronized(lock) { frames.lastOrNull { it.t <= now - DELAY_MS } })) return null // Rooscape: only who the map shows
         val (p, hidden) = synchronized(lock) { (panels[key]?.lastOrNull { it.t <= now - DELAY_MS } ?: return null) to (private[key] ?: true) }
         val skills = Skills.SKILL_NAME.indices.associate { i -> Views.skillName(i) to mapOf("level" to p.skills[2 * i], "boosted" to p.skills[2 * i + 1], "xp" to p.xp[i]) }
         val out = linkedMapOf<String, Any?>("n" to key, "name" to Views.title(key), "t" to p.t, "combat" to p.combat,
