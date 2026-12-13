@@ -260,6 +260,7 @@ object BotTrade {
      * accept) has its attention: the caller leaves it alone.
      */
     fun think(bot: MinigameBot): Boolean {
+        RooscapeFace.check(bot) // Rooscape: a finished trade's face is let go (RooscapeFace)
         if (!trader(bot)) return false
         val p = bot.player
         val mod = TradeModule.getExtension(p)
@@ -270,7 +271,7 @@ object BotTrade {
         Route.stop(bot)
         p.pulseManager.clear()
         p.walkingQueue.reset()
-        p.face(who)
+        RooscapeFace.hold(bot, who) // Rooscape: was p.face(who); let go after the trade (RooscapeFace)
         if (bot.now < p.getAttribute(REQ_AT, 0)) return true
         p.removeAttribute(REQ)
         bot.task = "trading ${who.username}"
