@@ -6,7 +6,8 @@
 #
 #   restart (default)  warn, save everyone, restart the world's server, wait until it ticks again
 #   stop               warn, save everyone, stop the world's server (for a nightly run that restarts Docker next)
-#   start              start a server `stop` left stopped, wait until it ticks again (a running one: nothing done;
+#   start              start a server `stop` left stopped, wait until it ticks again (a running one: nothing done, its
+#                      alerts' silence left as it is;
 #                      rooscape's crontab runs it at 04:05 too, in case the nightly run never did)
 #
 # The warning is the engine's own system update (platform.live.Update, POST /api/update, the one `just ship` uses):
@@ -40,6 +41,9 @@ monitor() {   # silence|unsilence <check> [hours]: the host's check, as its cron
 }
 quiet() { for c in $QUIET; do monitor silence "$c" 1; done; }
 loud() { for c in $QUIET; do monitor unsilence "$c"; done; }
+# back up: the checks stay quiet 20 minutes more, so the monitor (every 5 minutes, a change held up to 2 runs) sees the
+# world ok before it speaks again, and no "recovered" message follows a restart that was never alerted
+settle() { for c in $QUIET; do monitor silence "$c" 0.34; done; }
 
 port=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$server" 2>/dev/null | sed -n 's/^AGENT_HTTP_PORT=//p' | head -1)
 token() { cat "$data/$world/data/academy/update.token" 2>/dev/null; }
@@ -65,9 +69,10 @@ wait_up() {
 }
 
 if [ "$mode" = start ]; then
-  [ "$(docker inspect -f '{{.State.Running}}' "$server" 2>/dev/null)" != true ] || { loud; exit 0; }   # running: nothing to do
+  [ "$(docker inspect -f '{{.State.Running}}' "$server" 2>/dev/null)" != true ] || exit 0   # running: nothing to do
   docker start "$server" >/dev/null && say "server started"
-  wait_up; rc=$?; loud; exit $rc
+  if wait_up; then settle; exit 0; fi
+  loud; exit 1
 fi
 
 [ -n "$(docker ps -q --filter "name=^$server\$")" ] || { say "$server is not running: nothing to restart"; exit 1; }
@@ -110,4 +115,6 @@ if [ "$mode" = stop ]; then
   exit 0
 fi
 docker restart -t 90 "$server" >/dev/null && say "server restarted"
-wait_up
+wait_up || exit 1   # not ticking: the alerts speak again (the EXIT trap)
+trap - EXIT
+settle
