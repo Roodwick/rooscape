@@ -823,7 +823,7 @@ public final class AcademyChat {
 	 */
 	private static final String[] QUICK_CHAT = {"quick chat", "quick message", "quick response"};
 
-	private static boolean quickChat(JagString option) {
+	static boolean quickChat(JagString option) {
 		if (option == null) {
 			return false;
 		}
@@ -845,13 +845,7 @@ public final class AcademyChat {
 		if (component.ops == null) {
 			return false;
 		}
-		for (JagString op : component.ops) {
-			if (quickChat(op)) {
-				component.hidden = true;
-				return true;
-			}
-		}
-		return false;
+		return RooscapeQuickChat.onlyQuickChat(component); // Rooscape: a friend's row keeps its name (RooscapeQuickChat)
 	}
 
 	private AcademyChat() {
