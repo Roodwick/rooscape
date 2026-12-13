@@ -11,3 +11,18 @@ networks:
       config:
         - subnet: 10.43.60.0/24
           gateway: 10.43.60.1
+
+# Rooscape (packages/rooscape-container-harden, 2026-12-13 security audit with Home Servers): the world's server and the
+# network holder have no Linux capabilities and gain no new privileges; the database only gains none (its entrypoint
+# needs a few capabilities to hand its files to the mysql user). Guard: deploy/test_rooscape_harden.py
+x-rooscape-harden: &harden
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  net:
+    <<: *harden
+  server:
+    <<: *harden
+  db:
+    security_opt: ["no-new-privileges:true"]
