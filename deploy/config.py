@@ -496,8 +496,27 @@ def caddyfile(c: dict) -> str:
     out = web.format(names=f"{d}, www.{d}", port=c["web"]["port"]) + site.format(names=f"wiki.{d}", port=c["wiki"]["port"])
     for k, wid in enumerate(here):
         out += world.format(names=f"w{wid}.play.{d}" + (f", play.{d}" if k == 0 else ""), port=7790 + wid)
-    return out
+    return rooscape_caddy_harden(c, out)  # Rooscape: no admin port, the wiki's safety headers (rooscape_caddy_harden)
 
+
+# Rooscape (local change, not upstream; packages/rooscape-caddy-harden): Caddy runs on the host's network, so its admin
+# API (127.0.0.1:2019) answered every program on the host, and any of them could rewrite the public sites. Nothing uses
+# it: stack.sh restarts the proxy to read a new Caddyfile. The wiki's answers get the safety headers the website sends
+# itself (no CSP: the wiki loads Google's fonts). Only where config.yaml names web.admin_networks (Rooscape's own setting,
+# patch 0005), so upstream's sites and tests stay as they are. Guard: deploy/test_rooscape_caddy.py
+ROOSCAPE_CADDY_GLOBAL = "{\n\tadmin off\n}\n\n"
+ROOSCAPE_WIKI_HEADERS = ("\theader X-Content-Type-Options nosniff\n\theader X-Frame-Options DENY\n"
+                         "\theader Referrer-Policy same-origin\n")
+
+
+def rooscape_caddy_harden(c: dict, out: str) -> str:
+    """The Caddyfile with the admin API off and the wiki's headers, where config.yaml names web.admin_networks."""
+    if not out or not c["web"].get("admin_networks"):
+        return out
+    wiki = f"wiki.{c['domain']} {{\n"
+    if out.count(wiki) != 1:
+        raise SystemExit("caddyfile: the wiki's site is not where Rooscape's headers go (deploy/test_rooscape_caddy.py)")
+    return ROOSCAPE_CADDY_GLOBAL + out.replace(wiki, wiki + ROOSCAPE_WIKI_HEADERS, 1)
 
 def monitor(c: dict, h: str, alerts: bool = True) -> dict:
     """What deploy/host/monitor.py checks on machine `h` (the worlds that run there; the services and the TLS names when it
