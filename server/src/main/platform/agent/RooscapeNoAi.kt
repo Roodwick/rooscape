@@ -23,6 +23,12 @@ object RooscapeNoAi {
     /** The commands' group that is AI play's ("Your AI": /agents). */
     const val GROUP = "Your AI"
 
+    /** Upstream's names for the world's trained bots and players' AI, as players read them while [off]: bots, never agents. */
+    val NAMES = mapOf("RL agents" to "Trained bots", "RL agent" to "trained bot")
+
+    /** [text] (one of [NAMES]' keys) as a player reads it: upstream's while AI play is on. */
+    fun shown(text: String): String = if (off()) NAMES[text] ?: text else text
+
     /** Whether [path] is one of [PATHS] or under one. */
     fun aiPath(path: String): Boolean = PATHS.any { path == it || path.startsWith("$it/") }
 

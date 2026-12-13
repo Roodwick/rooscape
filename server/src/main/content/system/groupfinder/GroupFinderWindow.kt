@@ -206,7 +206,7 @@ object GroupFinderWindow {
         for (m in g.members) {
             val q = m.player
             val note = listOfNotNull(if (m.player === p) "you" else null, if (q != null && (NameIcon.attributes(q) and NameIcon.ATTR_MOBILE) != 0) "on mobile" else null,
-                when (m.kind) { Kind.RESIDENT -> "resident"; Kind.COPILOT -> "co-pilot"; Kind.BOT -> "scripted bot"; Kind.RL -> listOfNotNull("RL agent", m.tier).joinToString(", "); else -> null }).joinToString(", ")
+                when (m.kind) { Kind.RESIDENT -> "resident"; Kind.COPILOT -> "co-pilot"; Kind.BOT -> "scripted bot"; Kind.RL -> listOfNotNull(platform.agent.RooscapeNoAi.shown("RL agent"), m.tier).joinToString(", "); else -> null }).joinToString(", ")
             rows.add(row("M", kindIcon(q), q?.username ?: m.name, q?.properties?.currentCombatLevel ?: 0, m.role, note, if (m.ready || m.bot) 1 else 0,
                 if (m.name == g.leader) 1 else 0, GroupFinder.share(g, m.name)?.let { "$it%" } ?: ""))
         }
