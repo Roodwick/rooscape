@@ -28,8 +28,10 @@ merge" when a change of Rooscape's conflicts with it or a guard test fails. Noth
 """
 import argparse
 import fcntl
+import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -315,9 +317,62 @@ def webhook(data: Path) -> str:
     return hook
 
 
+_spec = importlib.util.spec_from_file_location("alert_embeds", Path(__file__).resolve().parent / "alert_embeds.py")
+embeds = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(embeds)  # Rooscape's Discord embeds (packages/rooscape-alert-embeds)
+
+
+def cards(lines: list) -> list:
+    """The report as embeds (a Discord webhook): a plain title and colour, the report's lines, and what to do; one
+    embed of at most about 4000 characters each, so every message stays under Discord's 6000."""
+    head = lines[0] if lines else ""
+    n = re.search(r"(\d+) upstream changes? waiting", head)
+    if "could not finish" in head:
+        title, colour, todo = "🐟 Upstream check could not finish", embeds.RED, "Ask in the Rooscape project to look at ~/upstream-check/check.log on toddserver."
+    elif n:
+        merge = any("managed merge" in l for l in lines[1:])
+        title = f"🐟 Upstream check: {n_of(n[1])} from OSRS Academy"
+        colour = embeds.ORANGE if merge else embeds.BLUE
+        todo = ("When you want them, paste the block in the next message into the Rooscape Claude project. "
+                + ("Some need a merge by hand. " if merge else "All of them fit Rooscape's changes. ")
+                + "Nothing is installed until you approve.")
+    else:
+        title, colour, todo = "🐟 Upstream check: nothing new", embeds.GREY, "Nothing to do."
+    head = re.sub(r"^\*\*Rooscape upstream check: \d+ upstream changes? waiting\*\* \((.*)\)\. ", r"Upstream is at \1. ", head)
+    parts, cur = [], head.replace("**", "") + "\n"
+    for l in lines[1:]:
+        if len(cur) + len(l) + 1 > 3900:
+            parts.append(cur)
+            cur = ""
+        cur += l[:3890] + "\n"
+    parts.append(cur)
+    out = []
+    for i, d in enumerate(parts):
+        last = i + 1 == len(parts)
+        out.append(embeds.embed(title if i == 0 else f"{title} (continued)", colour, "https://rooscape.toddhub.net", d.strip(),
+                                [("What to do", todo)] if last else None, "upstream" if i == 0 else "",
+                                "Rooscape upstream check · once a day"))
+    return out
+
+
+def n_of(n: str) -> str:
+    return f"{n} new change{'' if n == '1' else 's'}"
+
+
 def post(hook: str, lines: list, block: str = "") -> int:
-    """The lines in messages of at most 1900 characters, then the copy-paste block as a message of its own (a fence
-    split over two messages would not copy as one); how many were sent."""
+    """The lines in messages of at most 1900 characters (a Discord webhook: as embeds, one a message), then the
+    copy-paste block as a plain message of its own (a fence split over two messages would not copy as one); how many
+    were sent."""
+    if embeds.is_discord(hook):
+        bodies = [embeds.payload(c) for c in cards(lines)]
+        if block:
+            bodies.append(json.dumps({"content": "To take the update, paste this into the Rooscape project:\n" + block[:1830],
+                                      "allowed_mentions": {"parse": []}}).encode())
+        for i, body in enumerate(bodies):
+            urllib.request.urlopen(urllib.request.Request(hook, body, {"Content-Type": "application/json", "User-Agent": "rs-monitor"}), timeout=15)
+            if i + 1 < len(bodies):
+                time.sleep(1.2)
+        return len(bodies)
     chunks, cur = [], ""
     for l in lines:
         if len(cur) + len(l) + 1 > 1900:
