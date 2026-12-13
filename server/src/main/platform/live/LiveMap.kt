@@ -112,8 +112,8 @@ object LiveMap {
         val changed = ArrayList<Snap>()
         val shown = ArrayList<String?>()
         val seen = HashSet<String>(online.size + npcs.size)
-        val visible = online.filter { !it.isInvisible }
-        val awake = npcs.filter { it.isActive && !it.isInvisible }
+        val visible = online.filter { !it.isInvisible && !RooscapeMapHide.hidden(it) } // Rooscape: nobody in the Wilderness, ever
+        val awake = npcs.filter { it.isActive && !it.isInvisible && !RooscapeMapHide.hidden(it.location) } // Rooscape: nor what is there
         // the keys and players' rows here (they keep this thread's maps); each entity's snap and what it showed, which only
         // read it, on the render's threads (most of a world's are its thousands of NPCs: a quarter of a quiet world's
         // tick thread one by one); then each captured here in the order they were listed
@@ -144,7 +144,7 @@ object LiveMap {
         for (i in ids.indices) capture(snaps[i]!!, shows[i], changed, shown)
         val gone = now.values.filter { it.n !in seen }
         for (g in gone) { now.remove(g.n); if (g.npc < 0) { rows.remove(g.n); stamps.remove(g.n); kinds.remove(g.n) } }
-        val sent = generateSequence { shots.poll() }.toList()
+        val sent = generateSequence { shots.poll() }.filterNot { RooscapeMapHide.hidden(it) }.toList() // Rooscape: nor what flies there
         val tick = Tick(at, changed.toTypedArray(), shown.toTypedArray(), gone.toTypedArray(), sent)
         val key = if (at - keyAt !in 0 until KEY_MS) Key(at, now.values.toTypedArray(), Actor.counts(online)).also { keyAt = at } else null
         val sampled = if (at - panelAt !in 0 until PANEL_MS) visible.map { key(it) to panel(it, at) }.also { panelAt = at } else null
@@ -347,6 +347,7 @@ object LiveMap {
      */
     fun player(name: String, now: Long = System.currentTimeMillis()): Map<String, Any?>? {
         val key = Live.key(name)
+        if (!RooscapeMapHide.onMap(key, synchronized(lock) { keys.lastOrNull { it.t <= now - DELAY_MS } })) return null // Rooscape: only who the map shows
         val (p, hidden) = synchronized(lock) { (panels[key]?.lastOrNull { it.t <= now - DELAY_MS } ?: return null) to (private[key] ?: true) }
         val skills = Skills.SKILL_NAME.indices.associate { i -> Views.skillName(i) to mapOf("level" to p.skills[2 * i], "boosted" to p.skills[2 * i + 1], "xp" to p.xp[i]) }
         val out = linkedMapOf<String, Any?>("n" to key, "name" to Views.title(key), "t" to p.t, "combat" to p.combat,
