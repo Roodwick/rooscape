@@ -65,13 +65,13 @@ object Staff {
         "controls" to Action(1, "This list: every staff and developer control and who may use it."),
         "verify" to Action(1, "Gives this sign-in's two-factor code, or a recovery code."),
         "totp_begin" to Action(1, "Starts two-factor for the signed-in account: its secret, shown once."),
-        "totp_confirm" to Action(1, "Turns two-factor on with the app's first code: ten recovery codes, shown once."))
+        "totp_confirm" to Action(1, "Turns two-factor on with the app's first code: ten recovery codes, shown once.")).apply { putAll(RooscapePlayerReports.ACTIONS) } // Rooscape: Player reports
     /** The least role each action needs. */
     val MAY = ACTIONS.mapValues { it.value.need }
     /** What an owner or administrator who must turn two-factor on is still answered. */
     private val BEFORE = setOf("me", "totp_begin", "totp_confirm")
     /** The actions that read and write only the accounts' database, or wait on the game thread themselves: never run on it. */
-    val OFF_TICK = setOf("account", "reset", "delete", "controls", "verify", "totp_begin", "totp_confirm")
+    val OFF_TICK = setOf("account", "reset", "delete", "controls", "verify", "totp_begin", "totp_confirm") + RooscapePlayerReports.ACTIONS.keys // Rooscape: Player reports
     /** The host agent's operations the Capacity page asks for (deploy/host/hostagent.py). */
     private val CAPACITY = setOf("list", "add", "stop", "start", "remove")
     /** The log's actions that answer a report: one about its player after it was made closes it. */
@@ -170,6 +170,7 @@ object Staff {
                 "settings" -> mapOf("ok" to true, "world" to GameWorld.settings?.worldId) + WorldPreset.view()
                 "preset" -> preset(by, b)
                 "capacity" -> capacity(by, b, on)
+                in RooscapePlayerReports.ACTIONS -> RooscapePlayerReports.act(by, action, b) // Rooscape: Player reports
                 else -> return 404 to mapOf("error" to "not found")
             }
         } catch (e: Moderation.Refused) {
