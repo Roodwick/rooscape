@@ -116,6 +116,27 @@ public final class RooscapeSharpStretch {
 		}
 	}
 
+	/** Rows a piece of a big frame's work is cut into for the other cores ([fillRows]). */
+	static final int BAND = 64;
+	/** A redrawn area smaller than this (screen pixels) is worked out on the game's thread alone. */
+	static final int SPLIT_AT = 1 << 18;
+
+	/**
+	 * As [fill], a large area cut into bands of rows worked out at once on the computer's cores (the common pool; each
+	 * screen pixel depends only on the game's frame, so the bands are independent). The game waits for all of them.
+	 */
+	static void fillRows(int[] px, int gw, int[] dst, int sw, int sx0, int sy0, int sx1, int sy1) {
+		int bands = (sy1 - sy0 + BAND - 1) / BAND;
+		if ((long) (sx1 - sx0) * (sy1 - sy0) < SPLIT_AT || bands < 2 || java.util.concurrent.ForkJoinPool.getCommonPoolParallelism() < 2) {
+			fill(px, gw, dst, sw, sx0, sy0, sx1, sy1);
+			return;
+		}
+		java.util.stream.IntStream.range(0, bands).parallel().forEach(b -> {
+			int y0 = sy0 + b * BAND;
+			fill(px, gw, dst, sw, sx0, y0, sx1, Math.min(sy1, y0 + BAND));
+		});
+	}
+
 	/**
 	 * The game's frame [px] ([gw] x [gh]) drawn on the canvas through [g] (RooscapeStretch.graphics: scaled to the
 	 * canvas), sharp, for the game's rectangle [x, y, w, h] it redrew. False when this is not the sharp case, and the
@@ -138,7 +159,7 @@ public final class RooscapeSharpStretch {
 		if (sx0 >= sx1 || sy0 >= sy1) {
 			return true;
 		}
-		fill(px, bw, out, sw, sx0, sy0, sx1, sy1);
+		fillRows(px, bw, out, sw, sx0, sy0, sx1, sy1); // Rooscape: frame rate (on all cores)
 		Graphics2D g2 = (Graphics2D) g;
 		java.awt.geom.AffineTransform was = g2.getTransform();
 		java.awt.Shape clip = g2.getClip();

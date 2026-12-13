@@ -91,6 +91,7 @@ public class PluginManager
 		net.runelite.client.plugins.bettershiftdrop.BetterShiftDropPlugin.class,
 		net.runelite.client.plugins.escclose.EscClosePlugin.class,
 		net.runelite.client.plugins.stretchedmode.StretchedModePlugin.class, // Rooscape: RuneLite's Stretched Mode (rt4.RooscapeStretch)
+		net.runelite.client.plugins.unlockfps.UnlockFpsPlugin.class, // Rooscape: Unlock FPS (rt4.RooscapeFps)
 		net.runelite.client.plugins.camera.CameraPlugin.class, // Rooscape: RuneLite's Camera (rt4.RooscapeCamera)
 		net.runelite.client.plugins.interfacedebug.InterfaceDebugPlugin.class,
 		net.runelite.client.plugins.overheaddebug.OverheadDebugPlugin.class,

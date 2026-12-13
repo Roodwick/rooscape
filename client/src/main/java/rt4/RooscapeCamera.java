@@ -282,17 +282,7 @@ public final class RooscapeCamera {
 
 	/** Protocol, each loop on the game's thread: the mouse's turn so far, and Ctrl's zoom. */
 	public static void loop() {
-		double yaw, pitch;
-		synchronized (RooscapeCamera.class) {
-			yaw = pendingYaw;
-			pitch = pendingPitch;
-			pendingYaw = pendingPitch = 0;
-		}
-		if (yaw != 0 || pitch != 0) {
-			Camera.yawTarget += yaw;
-			Camera.pitchTarget += pitch;
-			Camera.clampCameraAngle();
-		}
+		turn();
 		boolean down = on && ctrl != CTRL_NONE && Keyboard.pressedKeys[Keyboard.KEY_CTRL];
 		if (ctrl == CTRL_HOLD && down && !holding) {
 			holding = true;
@@ -305,5 +295,20 @@ public final class RooscapeCamera {
 			Camera.ZOOM = clampZoom(ctrlZoom);
 		}
 		ctrlWasDown = down;
+	}
+
+	/** The mouse drag's camera turn not yet applied, applied now (each game step; each frame with Unlock FPS, RooscapeFps). */
+	static void turn() {
+		double yaw, pitch;
+		synchronized (RooscapeCamera.class) {
+			yaw = pendingYaw;
+			pitch = pendingPitch;
+			pendingYaw = pendingPitch = 0;
+		}
+		if (yaw != 0 || pitch != 0) {
+			Camera.yawTarget += yaw;
+			Camera.pitchTarget += pitch;
+			Camera.clampCameraAngle();
+		}
 	}
 }

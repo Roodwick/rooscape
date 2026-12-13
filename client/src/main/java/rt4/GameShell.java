@@ -516,6 +516,7 @@ public abstract class GameShell extends Applet implements Runnable, FocusListene
 			canvas.setSize(canvasWidth, canvasHeight);
 			canvas.setVisible(true);
 			canvasScale = getCurrentDevice().getDefaultConfiguration().getDefaultTransform().getScaleX();
+			RooscapeFps.screen(getCurrentDevice().getDisplayMode().getRefreshRate()); // Rooscape: frame rate (RooscapeFps)
 			canvasScale *= RooscapeStretch.scale; // Rooscape: Stretched Mode's enlargement on top of the screen's own
 			if (frame != null && fullScreenFrame == null) {
 				@Pc(84) Insets insets = frame.getInsets();
@@ -630,25 +631,27 @@ public abstract class GameShell extends Applet implements Runnable, FocusListene
 				updateDelta = currentTime - lastUpdateTime;
 				renderDelta = currentTime - lastDrawTime;
 
-				nextUpdate = Math.min(FIXED_UPDATE_RATE_NS - updateDelta, VARIABLE_RENDER_RATE_NS - renderDelta);
-				// Convert from ns to ms
-				nextUpdate /= 1_000_000;
-				ThreadUtils.sleep(nextUpdate);
+				nextUpdate = RooscapeFps.waitNs(FIXED_UPDATE_RATE_NS - updateDelta, VARIABLE_RENDER_RATE_NS - renderDelta); // Rooscape: frame rate (RooscapeFps)
+				RooscapeFps.pause(nextUpdate); // Rooscape: frame rate (RooscapeFps)
 
 				// Game update
 				if (updateDelta >= FIXED_UPDATE_RATE_NS) {
 					logicCycles = timer.count(minimumDelay, (int) FIXED_UPDATE_RATE);
 					for (int cycle = 0; cycle < logicCycles; ++cycle) {
+						RooscapeFps.beforeStep(); // Rooscape: frame rate (RooscapeFps)
 						this.mainLoopWrapper();
 					}
+					RooscapeFps.stepped(logicCycles); // Rooscape: frame rate (RooscapeFps)
 					lastUpdateTime = currentTime;
 					flush(signLink, canvas);
 				}
 
 				// Render update
-				if (renderDelta >= VARIABLE_RENDER_RATE_NS) {
+				if (RooscapeFps.drawNow(renderDelta)) { // Rooscape: frame rate (RooscapeFps; upstream: renderDelta >= VARIABLE_RENDER_RATE_NS)
+					RooscapeFps.frame(); // Rooscape: frame rate (RooscapeFps)
 					this.mainInputLoop();
 					this.mainRedrawWrapper();
+					RooscapeFps.restore(); // Rooscape: frame rate (RooscapeFps)
 					lastDrawTime = currentTime;
 					Thread.yield();
 				}
