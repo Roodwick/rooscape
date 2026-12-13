@@ -992,7 +992,7 @@ public class LoginManager {
 				}
 			}
 		}
-		SceneGraph.init(GlRenderer.enabled ? GlobalConfig.TILE_DISTANCE : GlobalJsonConfig.drawDistance(), hasUnderWaterMap); // academy: SD draw distance from config.json (25 before)
+		SceneGraph.init(GlRenderer.enabled ? GlobalConfig.TILE_DISTANCE : RooscapeCamera.tiles(GlobalJsonConfig.drawDistance()), hasUnderWaterMap); // academy: SD draw distance from config.json (25 before); Rooscape: Camera plugin's far zoom keeps more tiles
 		for (i = 0; i < 4; i++) {
 			PathFinder.collisionMaps[i].clear();
 		}

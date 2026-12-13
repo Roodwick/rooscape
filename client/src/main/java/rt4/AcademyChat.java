@@ -492,7 +492,7 @@ public final class AcademyChat {
 				break;
 			case "zoom":
 				try {
-					Camera.ZOOM = Math.max(250, Math.min(1200, Integer.parseInt(args)));
+					Camera.ZOOM = RooscapeCamera.clampZoom(Integer.parseInt(args)); // Rooscape: Camera plugin (upstream: 250 to 1200)
 					AcademySettings.save(); // kept for the next start, as the wheel's zoom is
 				} catch (NumberFormatException e) {
 					message("Zoom takes a number from 250 to 1200.");
