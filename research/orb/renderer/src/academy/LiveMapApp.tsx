@@ -40,7 +40,7 @@ import { SidePanel, livePanel } from "./SidePanel";
 const PHONE_MAX_DISTANCE = 96;
 const NO_CACHE = { match: async () => undefined, matchAll: async () => [], put: async () => undefined } as unknown as Cache;
 const fmt = (n: number) => Number(n).toLocaleString("en-US");
-const KINDS: [string, string][] = [["people", "People"], ["ai", "AI"], ["rl", "RL"], ["bots", "Bots"]];
+const KINDS: [string, string][] = [["people", "People"], ["rl", "RL"], ["bots", "Bots"]]; // Rooscape: no AI play, so no AI count
 
 type Loaded = { mapViewer: MapViewer; players: Players; squares: Set<number>; squaresV: number };
 /** One of the signed-in visitor's characters (the Account page's list): its key, world and whether it plays now. */
@@ -464,9 +464,6 @@ function Dock({ live, tab, setTab, mine, replay, queue, play, goLive, follow }: 
             )}
             {open === "info" && <InfoBox fold={fold} />}
             <div className="live-tabs" role="tablist">
-                <a className="live-tab live-home rs-border rs-background" href="/" title="The OSRS Academy website">
-                    {PHONE ? "Academy" : "OSRS Academy"}
-                </a>
                 {tabs.map(([t, label]) => (
                     <div
                         key={t}
@@ -604,7 +601,6 @@ function Yours({ live, mine }: { live: LiveMap; mine: Mine[] }): JSX.Element | n
                 >
                     <span>
                         <span className={"live-dot " + (c.online ? "open" : "closed")} /> <span className="live-name">{live.nameOf(c.key)}</span>
-                        {c.ai && <span className="live-dim"> AI</span>}
                     </span>
                     <span className="live-dim">{live.worlds.find((w) => w.id === c.world)?.name}</span>
                 </div>
@@ -683,7 +679,7 @@ function InfoBox({ fold }: { fold: () => void }): JSX.Element {
             </p>
             <div className="info-links">
                 <a href="/">
-                    <span className="info-label">Site</span> OSRS Academy
+                    <span className="info-label">Site</span> Rooscape
                 </a>
             </div>
         </div>
