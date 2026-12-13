@@ -138,6 +138,7 @@ COPY --from=mapbuild /map/renderer/build-map /map/renderer/build-map
 COPY web/serve.py web/qr.py ./
 COPY web/rooscape_noai.py ./
 COPY web/rooscape_maphide.py ./
+COPY web/rooscape_reports.py ./
 COPY web/pages ./pages
 COPY web/static ./static
 COPY web/credits.json web/league.json ./
