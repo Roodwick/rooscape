@@ -36,6 +36,16 @@ import urllib.request
 from email.message import EmailMessage
 from pathlib import Path
 
+try:  # Rooscape: Discord's own webhooks get embeds in plain words (deploy/rooscape/alert_embeds.py); the rest stays as is
+    import importlib.util as _ru
+    _rs = _ru.spec_from_file_location("alert_embeds", Path(__file__).resolve().parent.parent / "rooscape" / "alert_embeds.py")
+    _rm = _ru.module_from_spec(_rs)
+    _rs.loader.exec_module(_rm)
+    rooscape_discord = _rm.rooscape_discord
+except Exception:  # run from stdin (just status test), or the file is missing: upstream's own message
+    def rooscape_discord(hook, cfg, subject, text, body):
+        return body
+
 DEFAULTS = {
     "disk_warn": 80, "disk_alert": 90,      # percent used, of space and of inodes
     "mem_warn": 15, "mem_alert": 7,         # percent of memory still available
@@ -338,6 +348,7 @@ def send(cfg: dict, subject: str, text: str) -> bool:
     if hook:
         tried += 1
         body = json.dumps({"content": f"**{subject}**\n{text}"[:1900]}).encode()
+        body = rooscape_discord(hook, cfg, subject, text, body)  # Rooscape: an embed for a Discord webhook
         try:  # Discord refuses urllib's own User-Agent
             urllib.request.urlopen(urllib.request.Request(hook, body, {"Content-Type": "application/json", "User-Agent": "rs-monitor"}), timeout=10)
             took += 1

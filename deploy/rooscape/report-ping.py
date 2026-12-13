@@ -16,6 +16,7 @@ next run. It reads the zips and writes only --seen; it changes no report.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import sys
@@ -30,7 +31,10 @@ TEXT = 300  # characters of a report's text in its message
 NAME = re.compile(r"[a-z0-9_ ]{1,12}")  # a player's name as the world keeps one
 # Discord's markdown, quotes, masked links, mentions and timestamps: each is shown as itself, never acted on
 MARKDOWN = re.compile(r"([\\`*_~|>#\[\]()<:@-])")
-SUPPRESS_EMBEDS = 4  # no link a player wrote turns into a preview
+SUPPRESS_EMBEDS = 4  # no link a player wrote turns into a preview (plain messages; an embed's text makes no preview)
+_spec = importlib.util.spec_from_file_location("alert_embeds", Path(__file__).resolve().parent / "alert_embeds.py")
+embeds = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(embeds)  # Rooscape's Discord embeds (packages/rooscape-alert-embeds)
 
 
 def plain(text: str) -> str:
@@ -53,8 +57,12 @@ def webhook(data: Path) -> str:
     return hook
 
 
-def send(hook: str, text: str) -> None:
-    body = json.dumps({"content": text[:1900], "allowed_mentions": {"parse": []}, "flags": SUPPRESS_EMBEDS}).encode()
+def send(hook: str, text: str, card: dict | None = None) -> None:
+    """The message: as an embed (card) to a Discord webhook, else the plain text."""
+    if card and embeds.is_discord(hook):
+        body = embeds.payload(card)
+    else:
+        body = json.dumps({"content": text[:1900], "allowed_mentions": {"parse": []}, "flags": SUPPRESS_EMBEDS}).encode()
     req = urllib.request.Request(hook, body, {"Content-Type": "application/json", "User-Agent": "rs-monitor"})  # Discord refuses urllib's own
     urllib.request.urlopen(req, timeout=15)
 
@@ -70,18 +78,37 @@ def reports(world: Path) -> dict[str, Path]:
     return out
 
 
-def summary(f: Path, site: str) -> str:
+def read(f: Path) -> tuple[bool, str, str]:
+    """A report's kind (feature or not), its player as shown and the start of its text, every part already made plain."""
     try:
         with zipfile.ZipFile(f) as z:
             r = json.loads(z.read("report.json"))
     except (OSError, ValueError, KeyError, zipfile.BadZipFile):
         r = {}
-    kind = "Feature request" if r.get("kind") == "feature" else "Bug report"
     who = str(r.get("player") or "")
     who = who if NAME.fullmatch(who) else "the login screen" if not who else "a player"
     text = " ".join(str(r.get("text") or "").split())
-    text = plain(text if len(text) <= TEXT else text[:TEXT] + "...")
-    return f"**{kind}** from {plain(who)}:\n> {text}\nRead it: {site}/admin (Player reports)"
+    return r.get("kind") == "feature", plain(who), plain(text if len(text) <= TEXT else text[:TEXT] + "...")
+
+
+def summary(f: Path, site: str) -> str:
+    feature, who, text = read(f)
+    return f"**{'Feature request' if feature else 'Bug report'}** from {who}:\n> {text}\nRead it: {site}/admin (Player reports)"
+
+
+def card(f: Path, site: str) -> dict:
+    """The report as an embed: its kind, the player's words (made plain: no markdown, link or mention works) and where to read it."""
+    feature, who, text = read(f)
+    title = "💡 New feature request" if feature else "🐛 New bug report"
+    return embeds.embed(title, embeds.GOLD if feature else embeds.PURPLE, site, f"> {text or '(no text)'}",
+                        [("From", who, False), ("Read it", f"[Player reports]({site}/admin) tab of the staff page (works from home)", False)],
+                        "feature" if feature else "bug", "Rooscape player reports · the player's words are shown exactly as typed")
+
+
+def more_card(n: int, site: str) -> dict:
+    return embeds.embed(f"📬 {n} more player reports", embeds.BLUE, site,
+                        f"Too many at once to post one by one. Read them on the [Player reports]({site}/admin) tab of the staff page (from home).",
+                        picture="bug", footer="Rooscape player reports")
 
 
 def main() -> int:
@@ -110,11 +137,12 @@ def main() -> int:
     told = []
     try:
         for i in new[:PER_RUN]:
-            send(hook, summary(now[i], a.site.rstrip("/")))
+            send(hook, summary(now[i], a.site.rstrip("/")), card(now[i], a.site.rstrip("/")))
             told.append(i)
             time.sleep(1.2)
         if len(new) > PER_RUN:
-            send(hook, f"... and {len(new) - PER_RUN} more player reports: {a.site.rstrip('/')}/admin (Player reports)")
+            send(hook, f"... and {len(new) - PER_RUN} more player reports: {a.site.rstrip('/')}/admin (Player reports)",
+                 more_card(len(new) - PER_RUN, a.site.rstrip("/")))
             told += new[PER_RUN:]
     except Exception as e:
         print(f"report-ping: the webhook did not take it: {type(e).__name__}")  # never the address

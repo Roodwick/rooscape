@@ -28,8 +28,8 @@ def report(d: Path, id: str, kind: str, player: str, text: str) -> None:
 
 
 def run(m, data: Path, monkeypatch, sent: list, fail: bool = False) -> int:
-    def send(hook, text):
-        assert hook == HOOK
+    def send(hook, text, card=None):
+        assert hook == HOOK and card and card["title"]
         if fail:
             raise OSError("down")
         sent.append(text)
@@ -99,7 +99,7 @@ def test_just_up_keeps_the_cron_line():
     assert not re.search(r"deploy/([a-z]+/)?(backup\.sh|health\.sh|reports\.sh|bugs\.py)", LINE)
 
 
-def test_a_players_words_are_shown_never_acted_on(tmp_path):
+def test_a_players_words_are_shown_never_acted_on(tmp_path, monkeypatch):
     m = load()
     d = tmp_path / "r"
     report(d, "20261213-010203-x", "bug", "x", "see [here](https://evil.example) <@123> **loud**\n> fake quote\u202eexe\x07")
@@ -113,6 +113,6 @@ def test_a_players_words_are_shown_never_acted_on(tmp_path):
     assert "\\[here\\]\\(https\\://evil.example\\)" in body
     assert "from a player:" in m.summary(d / "20261213-010204-y.zip", "https://site"), "a name the world would never keep is not shown"
     sent = []
-    m.urllib.request.urlopen = lambda req, timeout: sent.append(json.loads(req.data))
+    monkeypatch.setattr(m.urllib.request, "urlopen", lambda req, timeout: sent.append(json.loads(req.data)))
     m.send("https://hook", s)
     assert sent[0]["allowed_mentions"] == {"parse": []} and sent[0]["flags"] == 4
