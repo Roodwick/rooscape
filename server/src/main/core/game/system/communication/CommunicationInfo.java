@@ -620,7 +620,7 @@ public final class CommunicationInfo {
 			}
 		}
 
-		return requirements;
+		return platform.accounts.RooscapeSocial.filled(requirements); // Rooscape: never a null rank (RooscapeSocial)
 	}
 
 	/** academy: CoinShare's setting, the fifth of the clan requirements (absent before CoinShare: off). */
