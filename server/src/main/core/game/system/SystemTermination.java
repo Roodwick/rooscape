@@ -53,6 +53,7 @@ public final class SystemTermination {
 			}
 			log(this.getClass(), Log.INFO, "Stopping all pulses...");
 			GameWorld.getMajorUpdateWorker().stop();
+			RooscapeStoreSave.clearInterrupt(); // Rooscape: a warned stop runs on the tick thread stop() just interrupted
 			for (Iterator<Player> it = Repository.getPlayers().iterator(); it.hasNext();) {
 				try {
 					Player p = it.next();
@@ -81,6 +82,7 @@ public final class SystemTermination {
 		} catch (Throwable e) {
 			e.printStackTrace();
 		}
+		RooscapeStoreSave.saveWorld(GameWorld.getWorldPersists()); // Rooscape: the stores are saved even if a step above failed
 		log(this.getClass(), Log.INFO, "Server successfully terminated!");
 		platform.live.Update.setSaved(true); // academy: the ship's restart waits for this (GET /api/update)
 	}
