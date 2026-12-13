@@ -75,7 +75,7 @@ abstract class PopulationController(val key: String) {
             if (!b.player.isActive) { bots.remove(b); BotNames.release(b.name); platform.bots.BotTalk.unregister(b); continue }
             if (b.retiring && !committed(b) && readyToLeave(b)) { despawn(b); continue }
             // one bot's exception is that bot's: the rest of the game's bots still think this tick
-            try { b.specials(); think(b) } catch (e: Exception) { MinigameBots.failed("$key ${b.name}", e) }
+            try { if (platform.bots.RooscapeReach.watch(b.player, b)) continue; b.specials(); think(b) } catch (e: Exception) { MinigameBots.failed("$key ${b.name}", e) }
         }
     }
 

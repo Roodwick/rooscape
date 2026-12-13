@@ -116,7 +116,7 @@ class MinigameBot(val player: Player, val profile: BotProfile) {
         // a tile one can stand on: one in a wall or under a table had the pathfinder search the whole area for a way to
         // it, for every idle bot in a lobby, most of a bot-heavy tick
         val to = centre.transform(Random.nextInt(-radius, radius + 1), Random.nextInt(-radius, radius + 1), 0)
-        if (core.game.world.map.RegionManager.isTeleportPermitted(to)) walkTo(to)
+        if (core.game.world.map.RegionManager.isTeleportPermitted(to) && platform.bots.RooscapeReach.open(player, to)) walkTo(to) // Rooscape: no step that is a walk round a wall (RooscapeReach)
     }
 
     /** Runs back toward [to], dropping the fight. */
