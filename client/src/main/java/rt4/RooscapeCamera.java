@@ -1,5 +1,9 @@
 package rt4;
 
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
+import javax.swing.SwingUtilities;
+
 /**
  * Rooscape: RuneLite's Camera plugin for this client (the Camera plugin's switch and options). Off, every answer here
  * is upstream's own: the wheel zooms 250 to 1200 in steps of 50 (AcademyZoom), the camera's pitch stays 128 to 383 and
@@ -16,6 +20,11 @@ package rt4;
  * ground is drawn to the Draw distance plus the camera's own distance, models as far as the ground, and the scene
  * keeps [EXTRA_TILES] more tiles around the camera (from the next map load: [tiles]). The Draw distance setting still
  * decides how far past the character the world goes, and past the loaded map it is black, as at the map's edge in OSRS.
+ *
+ * Controls: dragging with the middle button (or the right one, "Right-click moves camera") turns the camera
+ * ([pressed], [dragged], [released] from Mouse; the turn is applied on the game's own thread in [loop]); the camera
+ * speed for the arrow keys and the mouse ([speed], GameShell), no camera shake ([shake], ScriptRunner), Ctrl to zoom to
+ * or reset to a chosen zoom ([loop]) and the camera staying low near buildings ([pushUp], ScriptRunner).
  */
 public final class RooscapeCamera {
 	/** Upstream's zoom: AcademyZoom's limits and step, Camera.ZOOM's start. */
@@ -35,6 +44,24 @@ public final class RooscapeCamera {
 
 	private static volatile boolean on, inner, relaxPitch, far;
 	private static volatile int outer, step = ZOOM_STEP;
+
+	/** Ctrl's use: none, held zooms to [ctrlZoom] and back, pressed resets the zoom to it. */
+	public static final int CTRL_NONE = 0, CTRL_HOLD = 1, CTRL_RESET = 2;
+	/** Camera turn per pixel the mouse is dragged, at camera speed 100 (2048 is a whole turn). */
+	static final double YAW_PER_PIXEL = 2.5, PITCH_PER_PIXEL = 1.5;
+	/** What a right-click over the game finds in the menu ([sceneMenu]). */
+	static final int NOT_SCENE = 0, NOTHING = 1, EXAMINE = 2, ENTITY = 3;
+	private static final int CANCEL = 1005;
+
+	private static volatile boolean rightMoves, rightObjects = true, rightExamine, menuBlocks = true, middleMenu, invertYaw, invertPitch, noShake, staysLow;
+	private static volatile int speedPercent = 100, ctrl = CTRL_NONE, ctrlZoom = 600;
+	/** A mouse drag turning the camera: its button and where the mouse last was; the turn not yet applied ([loop]). */
+	private static boolean dragging;
+	private static int dragButton, lastX, lastY;
+	private static double pendingYaw, pendingPitch;
+	/** Ctrl at the last loop, and with "Hold" the zoom to go back to. */
+	private static boolean ctrlWasDown, holding;
+	private static int heldFrom;
 
 	/** SoftwareModel.render: no model whose near side is this deep or deeper is drawn (set each frame by [depth]). */
 	public static volatile int modelFar = MODEL_FAR;
@@ -130,5 +157,153 @@ public final class RooscapeCamera {
 	/** How far the camera is from the point it looks at (ScriptRunner: Camera.ZOOM + 3 x the pitch). */
 	static int distance() {
 		return Math.max(0, Camera.ZOOM + Camera.cameraPitch * 3);
+	}
+
+	/** The plugin's mouse and key options. */
+	public static synchronized void setControls(boolean rightMoves, boolean rightObjects, boolean rightExamine, boolean menuBlocks, boolean middleMenu, boolean invertYaw, boolean invertPitch, int speedPercent, boolean noShake, int ctrl, int ctrlZoom, boolean staysLow) {
+		RooscapeCamera.rightMoves = rightMoves;
+		RooscapeCamera.rightObjects = rightObjects;
+		RooscapeCamera.rightExamine = rightExamine;
+		RooscapeCamera.menuBlocks = menuBlocks;
+		RooscapeCamera.middleMenu = middleMenu;
+		RooscapeCamera.invertYaw = invertYaw;
+		RooscapeCamera.invertPitch = invertPitch;
+		RooscapeCamera.speedPercent = Math.max(10, Math.min(500, speedPercent));
+		RooscapeCamera.noShake = noShake;
+		RooscapeCamera.ctrl = ctrl;
+		RooscapeCamera.ctrlZoom = ctrlZoom;
+		RooscapeCamera.staysLow = staysLow;
+		dragging = false;
+	}
+
+	/** GameShell: the arrow keys' camera speed, 1 off. */
+	public static double speed() {
+		return on ? speedPercent / 100.0 : 1.0;
+	}
+
+	/** ScriptRunner: the camera shakes the world asks for (an earthquake, a big hit) are shown. */
+	public static boolean shake() {
+		return !(on && noShake);
+	}
+
+	/**
+	 * ScriptRunner: the lowest pitch the scene allows here, [least] (the game raises the camera near tall buildings and
+	 * walls so they do not hide you). With "Camera stays low near buildings", none.
+	 */
+	public static int pushUp(int least) {
+		return on && staysLow ? 0 : least;
+	}
+
+	/**
+	 * What a right-click over the game would open, from the menu built for the cursor ([actions], the first [size]):
+	 * NOT_SCENE over an interface (the scene adds Walk here only when no interface is under the cursor), ENTITY when
+	 * something there has an option of its own, EXAMINE when only Examine, NOTHING for bare ground.
+	 */
+	static int sceneMenu(int size, short[] actions) {
+		boolean walk = false, examine = false, entity = false;
+		for (int i = 0; i < size; i++) {
+			int a = actions[i] >= 2000 ? actions[i] - 2000 : actions[i];
+			if (a == MiniMenu.WALK_HERE) {
+				walk = true;
+			} else if (a == MiniMenu.NPC_EXAMINE || a == MiniMenu.OBJ_EXAMINE || a == MiniMenu.LOC_ACTION_EXAMINE) {
+				examine = true;
+			} else if (a != CANCEL) {
+				entity = true;
+			}
+		}
+		return !walk ? NOT_SCENE : entity ? ENTITY : examine ? EXAMINE : NOTHING;
+	}
+
+	/**
+	 * Mouse.mousePressed: the press the game should see. Off, [event] itself. A middle press turns the camera, or with
+	 * "Middle-button opens menu" is a right press. With "Right-click moves camera", a right press over the game turns
+	 * the camera unless something there has a menu worth opening (options, or Examine), which opens as ever. Null when
+	 * the camera took the press.
+	 */
+	public static synchronized MouseEvent pressed(MouseEvent event) {
+		if (!on) {
+			return event;
+		}
+		if (SwingUtilities.isMiddleMouseButton(event)) {
+			if (middleMenu) {
+				return asRight(event);
+			}
+			startDrag(event);
+			return null;
+		}
+		if (rightMoves && SwingUtilities.isRightMouseButton(event)) {
+			int menu = sceneMenu(MiniMenu.size, MiniMenu.actions);
+			if (menu == NOT_SCENE) {
+				return event;
+			}
+			if (rightObjects && menu == ENTITY || rightExamine && (menu == ENTITY || menu == EXAMINE)) {
+				if (!menuBlocks) {
+					startDrag(event);
+				}
+				return event;
+			}
+			startDrag(event);
+			return null;
+		}
+		return event;
+	}
+
+	/** Mouse.mouseDragged: true when the drag turns the camera (the game's cursor stays where it was). */
+	public static synchronized boolean dragged(MouseEvent event) {
+		if (!dragging) {
+			return false;
+		}
+		double s = speed();
+		pendingYaw += (event.getX() - lastX) * YAW_PER_PIXEL * s * (invertYaw ? -1 : 1);
+		pendingPitch += (lastY - event.getY()) * PITCH_PER_PIXEL * s * (invertPitch ? -1 : 1); // up raises the camera, as the Up key
+		lastX = event.getX();
+		lastY = event.getY();
+		return true;
+	}
+
+	/** Mouse.mouseReleased: the drag's button let go ends it. */
+	public static synchronized void released(MouseEvent event) {
+		if (dragging && event.getButton() == dragButton) {
+			dragging = false;
+		}
+	}
+
+	private static void startDrag(MouseEvent event) {
+		dragging = true;
+		dragButton = event.getButton();
+		lastX = event.getX();
+		lastY = event.getY();
+	}
+
+	private static MouseEvent asRight(MouseEvent e) {
+		int mods = e.getModifiersEx() & ~InputEvent.BUTTON2_DOWN_MASK | InputEvent.BUTTON3_DOWN_MASK;
+		return new MouseEvent(e.getComponent(), e.getID(), e.getWhen(), mods, e.getX(), e.getY(), e.getClickCount(), true, MouseEvent.BUTTON3);
+	}
+
+	/** Protocol, each loop on the game's thread: the mouse's turn so far, and Ctrl's zoom. */
+	public static void loop() {
+		double yaw, pitch;
+		synchronized (RooscapeCamera.class) {
+			yaw = pendingYaw;
+			pitch = pendingPitch;
+			pendingYaw = pendingPitch = 0;
+		}
+		if (yaw != 0 || pitch != 0) {
+			Camera.yawTarget += yaw;
+			Camera.pitchTarget += pitch;
+			Camera.clampCameraAngle();
+		}
+		boolean down = on && ctrl != CTRL_NONE && Keyboard.pressedKeys[Keyboard.KEY_CTRL];
+		if (ctrl == CTRL_HOLD && down && !holding) {
+			holding = true;
+			heldFrom = Camera.ZOOM;
+			Camera.ZOOM = clampZoom(ctrlZoom);
+		} else if (holding && !down) {
+			holding = false;
+			Camera.ZOOM = clampZoom(heldFrom);
+		} else if (ctrl == CTRL_RESET && down && !ctrlWasDown) {
+			Camera.ZOOM = clampZoom(ctrlZoom);
+		}
+		ctrlWasDown = down;
 	}
 }

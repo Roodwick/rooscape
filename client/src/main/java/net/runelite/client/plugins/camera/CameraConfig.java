@@ -3,6 +3,7 @@ package net.runelite.client.plugins.camera;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
 
 /**
@@ -13,6 +14,30 @@ import net.runelite.client.config.Range;
 public interface CameraConfig extends Config
 {
 	String GROUP = "zoom";
+
+	@ConfigSection(name = "Mouse settings", description = "Moving the camera with the mouse.", position = 20)
+	String mouseSettings = "mouseSettings";
+
+	/** What Ctrl does (RuneLite's Control function). */
+	enum ControlFunction
+	{
+		NONE("None"),
+		CONTROL_TO_ZOOM("Hold to zoom"),
+		CONTROL_TO_RESET("Reset zoom");
+
+		private final String name;
+
+		ControlFunction(String name)
+		{
+			this.name = name;
+		}
+
+		@Override
+		public String toString()
+		{
+			return name;
+		}
+	}
 
 	@ConfigItem(
 		keyName = "inner",
@@ -67,6 +92,147 @@ public interface CameraConfig extends Config
 		position = 5
 	)
 	default boolean relaxCameraPitch()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "staysLow",
+		name = "Camera stays low near buildings",
+		description = "The game pushes the camera up near tall buildings and walls so they don't hide you. On, the camera stays where you put it.",
+		position = 6
+	)
+	default boolean staysLow()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "controlFunction",
+		name = "Control function",
+		description = "What Ctrl does: Hold to zoom moves the camera to the reset zoom while Ctrl is held; Reset zoom moves it there when Ctrl is pressed.",
+		position = 7
+	)
+	default ControlFunction controlFunction()
+	{
+		return ControlFunction.NONE;
+	}
+
+	@ConfigItem(
+		keyName = "ctrlZoomValue",
+		name = "Reset zoom position",
+		description = "The zoom Ctrl moves the camera to (the game starts at 600).",
+		position = 8
+	)
+	@Range(min = -150, max = 3600)
+	default int ctrlZoomValue()
+	{
+		return 600;
+	}
+
+	@ConfigItem(
+		keyName = "cameraSpeed",
+		name = "Camera speed",
+		description = "How fast the arrow keys and the mouse turn the camera, in per cent (100 is the game's own).",
+		position = 9
+	)
+	@Range(min = 10, max = 500)
+	default int cameraSpeed()
+	{
+		return 100;
+	}
+
+	@ConfigItem(
+		keyName = "disableCameraShake",
+		name = "Disable camera shake",
+		description = "The camera no longer shakes (earthquakes, some special attacks and cutscenes).",
+		position = 10
+	)
+	default boolean disableCameraShake()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "rightClickMovesCamera",
+		name = "Right-click moves camera",
+		description = "Dragging with the right button over the game turns the camera, as the middle button does.",
+		position = 21,
+		section = mouseSettings
+	)
+	default boolean rightClickMovesCamera()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "rightClickObjects",
+		name = "Right-click objects",
+		description = "Right-clicking something with options of its own (people, monsters, objects, items) opens the menu when 'Right-click moves camera' is on.",
+		position = 22,
+		section = mouseSettings
+	)
+	default boolean rightClickObjects()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "rightClickExamine",
+		name = "Right-click examine",
+		description = "Right-clicking something you can examine opens the menu when 'Right-click moves camera' is on.",
+		position = 23,
+		section = mouseSettings
+	)
+	default boolean rightClickExamine()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "rightClickMenuBlocksCamera",
+		name = "Right-click menu blocks camera",
+		description = "No camera turn when 'Right-click moves camera' is on and the right-click opened the menu.",
+		position = 24,
+		section = mouseSettings
+	)
+	default boolean rightClickMenuBlocksCamera()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "middleClickMenu",
+		name = "Middle-button opens menu",
+		description = "The middle button opens the menu, as a right-click does, instead of turning the camera.",
+		position = 25,
+		section = mouseSettings
+	)
+	default boolean middleClickMenu()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "invertYaw",
+		name = "Invert yaw",
+		description = "Makes moving the camera horizontally with the mouse backwards.",
+		position = 26,
+		section = mouseSettings
+	)
+	default boolean invertYaw()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "invertPitch",
+		name = "Invert pitch",
+		description = "Makes moving the camera vertically with the mouse backwards.",
+		position = 27,
+		section = mouseSettings
+	)
+	default boolean invertPitch()
 	{
 		return false;
 	}

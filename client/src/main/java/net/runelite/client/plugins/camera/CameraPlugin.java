@@ -8,13 +8,14 @@ import net.runelite.client.plugins.PluginDescriptor;
 import rt4.RooscapeCamera;
 
 /**
- * Rooscape: RuneLite's Camera plugin: zoom much further out and closer in, and a wider camera angle. The work is the
+ * Rooscape: RuneLite's Camera plugin: zoom much further out and closer in, a wider camera angle, and the mouse,
+ * camera speed, shake and Ctrl options. The work is the
  * client's own (rt4.RooscapeCamera); this is its switch and options. Off, the camera is the game's own.
  */
 @PluginDescriptor(
 	name = "Camera",
-	description = "Expands zoom limits, the camera's angle and draw distance when zoomed out",
-	tags = {"zoom", "limit", "vertical", "pitch", "camera"},
+	description = "Expands zoom limits, the camera's angle and draw distance when zoomed out, and adds mouse camera controls",
+	tags = {"zoom", "limit", "vertical", "pitch", "camera", "click", "mouse", "invert", "shake", "speed"},
 	enabledByDefault = false
 )
 public class CameraPlugin extends Plugin
@@ -45,6 +46,22 @@ public class CameraPlugin extends Plugin
 
 	private void update(boolean on)
 	{
+		RooscapeCamera.setControls(config.rightClickMovesCamera(), config.rightClickObjects(), config.rightClickExamine(), config.rightClickMenuBlocksCamera(),
+			config.middleClickMenu(), config.invertYaw(), config.invertPitch(), config.cameraSpeed(), config.disableCameraShake(),
+			ctrl(config.controlFunction()), config.ctrlZoomValue(), config.staysLow());
 		RooscapeCamera.set(on, config.innerLimit(), config.outerLimit(), config.zoomIncrement(), config.relaxCameraPitch(), config.farDraw());
+	}
+
+	private static int ctrl(CameraConfig.ControlFunction f)
+	{
+		switch (f)
+		{
+			case CONTROL_TO_ZOOM:
+				return RooscapeCamera.CTRL_HOLD;
+			case CONTROL_TO_RESET:
+				return RooscapeCamera.CTRL_RESET;
+			default:
+				return RooscapeCamera.CTRL_NONE;
+		}
 	}
 }
