@@ -58,9 +58,9 @@ public final class AcademyOutline {
 			if (screenX[va] == -5000 || screenX[vb] == -5000 || screenX[vc] == -5000) {
 				continue; // behind the camera
 			}
-			t.add(screenX[va] + offsetX, screenY[va] + offsetY);
-			t.add(screenX[vb] + offsetX, screenY[vb] + offsetY);
-			t.add(screenX[vc] + offsetX, screenY[vc] + offsetY);
+			t.add(RooscapeHiRes.down(screenX[va]) + offsetX, RooscapeHiRes.down(screenY[va]) + offsetY); // Rooscape: the sharp 3D world's pixels as the game's
+			t.add(RooscapeHiRes.down(screenX[vb]) + offsetX, RooscapeHiRes.down(screenY[vb]) + offsetY);
+			t.add(RooscapeHiRes.down(screenX[vc]) + offsetX, RooscapeHiRes.down(screenY[vc]) + offsetY);
 		}
 	}
 
