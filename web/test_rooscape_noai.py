@@ -40,3 +40,13 @@ def test_no_page_mentions_ai_play(base):  # noqa: F811
             assert gone not in js, gone
     finally:
         site.ai_play, site.hidden = True, ()
+
+
+def test_one_trained_bots_row():
+    """Toddwick 2026-12-13: the home counter and world table have no "Resident bots" row; agent-run characters (all trained
+    fighters here) count as Trained bots, and the scripted GE and bank residents stay in Bots."""
+    js = rooscape_noai.site_js((HERE / "static" / "site.js").read_text())
+    kinds = js[js.index("const KINDS"):js.index("async function worlds")]
+    assert "'ai'" not in kinds and "Trained bots" in kinds, kinds
+    assert "w.kinds.rl = (w.kinds.rl || 0) + (w.kinds.ai || 0)" in js
+    assert "Resident bots</dt>" not in rooscape_noai.page("worlds", (HERE / "pages" / "worlds.html").read_text())

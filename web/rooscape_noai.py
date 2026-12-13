@@ -9,8 +9,8 @@ slips through unseen. The world's own bots stay, called bots: never AI, agents o
 # pages/<name>.html: (old, new), each found exactly once in that page as upstream has it
 PAGES: dict[str, list[tuple[str, str]]] = {
     "worlds": [
-        ("<dt>AI</dt><dd>language models: the world's residents, players' own AIs and co-pilots</dd>",
-         "<dt>Resident bots</dt><dd>the world's own characters that live in it</dd>"),
+        # Toddwick 2026-12-13: one Trained bots row (the agent-run characters here are all trained fighters)
+        ("<dt>AI</dt><dd>language models: the world's residents, players' own AIs and co-pilots</dd>\n    ", ""),
         ("<dt>RL</dt><dd>trained fighters:", "<dt>Trained bots</dt><dd>fighters:"),
     ],
     "hiscores": [
@@ -39,10 +39,15 @@ STATIC = {"/static/bot.py"}
 
 # static/site.js: (old, new), each found exactly once
 SITE_JS: list[tuple[str, str]] = [
-    ("['ai', 'AI', 'Language models: residents, players\\' own AIs and co-pilots']", "['ai', 'Resident bots', 'The world\\'s own characters']"),
-    ("['rl', 'RL', 'Trained fighters: the Duel Arena and Group Finder']", "['rl', 'Trained bots', 'Fighters: the Duel Arena and Group Finder']"),
+    # Toddwick 2026-12-13: no "Resident bots" row. The agent-run characters (actors residents/own/copilots) are all trained
+    # fighters here (Group Finder members, duel fighters between fights; no LLM residents), so they count as Trained bots;
+    # the GE and bank resident bots are scripted and stay in Bots.
+    ("['ai', 'AI', 'Language models: residents, players\\' own AIs and co-pilots'],\n    ['rl', 'RL', 'Trained fighters: the Duel Arena and Group Finder']",
+     "['rl', 'Trained bots', 'Trained fighters: the Duel Arena and Group Finder']"),
+    ("    const list = d.worlds || [];\n",
+     "    const list = d.worlds || [];\n    for (const w of list) if (w.kinds) { w.kinds.rl = (w.kinds.rl || 0) + (w.kinds.ai || 0); w.kinds.ai = 0; }\n"),
     ("return `${fmt(a.residents || 0)} residents, ${fmt(a.own || 0)} players' own, ${fmt(a.copilots || 0)} co-pilots`;",
-     "return `${fmt(a.residents || 0)} resident bots`;"),
+     "return 'Trained fighters: the Duel Arena and Group Finder';"),
     ("ai: 'AI', rl: 'RL agents', bots: 'Bots'", "ai: 'Resident bots', rl: 'Trained bots', bots: 'Bots'"),
     ("Every remembered device, connected AI and website sign-in was signed out", "Every remembered device and website sign-in was signed out"),
     ("const DRIVER = { you: 'You', ai: 'Your AI', nobody: 'Nobody' };", "const DRIVER = { you: 'You', ai: 'A bot', nobody: 'Nobody' };"),
