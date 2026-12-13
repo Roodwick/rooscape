@@ -118,7 +118,7 @@ object LiveMap {
         val changed = ArrayList<Snap>()
         val shown = ArrayList<String?>()
         val seen = HashSet<String>(online.size + npcs.size)
-        val visible = online.filter { !it.isInvisible && !wild(it.location) }
+        val visible = online.filter { !it.isInvisible && !wild(it.location) && !RooscapeMapHide.hidden(it) } // Rooscape: also whom the game flags as in the Wilderness (Bounty Hunter's craters)
         val awake = npcs.filter { it.isActive && !it.isInvisible && !wild(it.location) }
         // the keys and players' rows here (they keep this thread's maps); each entity's snap and what it showed, which only
         // read it, on the render's threads (most of a world's are its thousands of NPCs: a quarter of a quiet world's
