@@ -422,7 +422,7 @@ function LivePanel({ live, fold, mine }: { live: LiveMap; fold: () => void; mine
     const players = live.listPlayers();
     const followed = live.followName;
     // the feed carries at most its cap of players; the world list counts everyone on the world
-    const total = live.worlds.find((w) => w.id === live.world)?.players ?? KINDS.reduce((n, [k]) => n + (live.counts[k] || 0), 0);
+    const total = live.roster.length; // Rooscape: who the map shows (nobody in the Wilderness), never the world's whole count
     return (
         <div className="live-panel live-box rs-border rs-background">
             <div className="live-header" onClick={fold}>
@@ -450,7 +450,7 @@ function LivePanel({ live, fold, mine }: { live: LiveMap; fold: () => void; mine
                                 disabled={!w.online}
                                 onClick={() => live.setWorld(w.id)}
                             >
-                                {w.name} <span className="live-dim">{w.online ? fmt(w.players) : "off"}</span>
+                                {w.name} <span className="live-dim">{w.online ? fmt(w.id === live.world ? live.roster.length : w.players) : "off"}</span>
                             </button>
                         ))}
                     </div>

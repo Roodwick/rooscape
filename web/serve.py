@@ -75,6 +75,7 @@ from email.utils import getaddresses
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import rooscape_noai  # Rooscape: no word of AI play on the site
+import rooscape_maphide  # Rooscape: nobody in the Wilderness on the live map
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -471,6 +472,7 @@ class Site:
         def ask_world() -> tuple[int, bytes]:
             try:
                 status, d = self.fetch(url)
+                if not player and status == 200: d = rooscape_maphide.scrub(d)  # Rooscape
             except Exception as e:  # down or restarting
                 log.warning("world %s: map failed (%s)", wid, e)
                 return 502, json.dumps({"error": f"{w['name']} is not answering"}).encode()
