@@ -1,0 +1,37 @@
+# Rooscape (local change, not upstream; packages/rooscape-container-harden): the services with no more power than they use.
+# Added to services.yml by deploy/stack.sh (-f deploy/docker/services.rooscape.yml). Agreed with the Home Servers &
+# Network project 2026-12-13 (security audit). Guard: deploy/test_rooscape_harden.py
+#  - every service: no Linux capabilities and no new privileges (a setuid program in a container gains nothing)
+#  - tls (Caddy on the host's network) keeps only NET_BIND_SERVICE for 80 and 443; it stays root inside its container, as
+#    the image's non-root way needs a file capability that no-new-privileges blocks
+#  - viewer runs as the host user (rooscape), not root (osrs-academy/viewer chowned to it once at install)
+#  - web has no host agent: neither its socket's folder nor the host user's group nor its token (Toddwick 2026-12-12:
+#    the host agent stays off; stack.sh no longer installs it)
+x-rooscape-harden: &harden
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  wiki:
+    <<: *harden
+  web:
+    <<: *harden
+    group_add: !reset []
+    environment:
+      HOSTAGENT_TOKEN: ""
+    volumes: !override
+      - ./web-config.json:/web.json:ro
+      - ${RESEARCH_DIR:-${DATA_DIR}/web/research}:/research:ro
+      - ${DATA_DIR}/web/status:/status:ro
+  viewer:
+    <<: *harden
+    user: "${HOST_UID:-65534}:${HOST_GID:-65534}"
+  tls:
+    <<: *harden
+    cap_add: [NET_BIND_SERVICE]
+  rlseats:
+    <<: *harden
+  rlfight:
+    <<: *harden
+  rlarena:
+    <<: *harden
