@@ -733,6 +733,7 @@ def services_env(c: dict) -> dict:
         "VIEWER_BIND": c["viewer"].get("bind", c["bind"]), "SEATS_BIND": s.get("bind", c["bind"]),
         "ORB_URL": c["orb_url"] or public_url(c, first),  # the wiki's map and Connect your AI links: the public name with a domain
         "DOWNLOADS_URL": downloads_url(c),  # the wiki's "Playing from another computer" links (wiki/site/render.py)
+        **rooscape_map_url(c),  # Rooscape: the wiki's tile links go to the website's live map (wiki/site/render.py MAP_URL)
         "OSRS_WORLD_HOST": c["address"], "OSRS_OWNERS": ",".join(c["owners"]),
         "OSRS_LLM_URL": "http://model:8000/v1" if selfhost else m.get("url", ""),
         "OSRS_LLM_MODEL": m.get("name", "") or ("qwen4-35b-nvfp4" if selfhost else ""),
@@ -815,9 +816,14 @@ def wiki_args(c: dict) -> dict:
     """The wiki image's build arguments (deploy/docker/Dockerfile): the public addresses its pages' links are written with as
     its database is built, so a wiki image is one config's."""
     e = services_env(c)
-    # Rooscape: with a domain and AI play off, the pages' tile links go to the website's live map (wiki/site/render.py MAP_URL)
-    rooscape = {"MAP_URL": f"https://{c['domain']}/map"} if c["domain"] and not ai_play(c) else {}
-    return {"ORB_URL": e["ORB_URL"], "DOWNLOADS_URL": e["DOWNLOADS_URL"], **rooscape}
+    return {"ORB_URL": e["ORB_URL"], "DOWNLOADS_URL": e["DOWNLOADS_URL"], **rooscape_map_url(c)}
+
+
+def rooscape_map_url(c: dict) -> dict:
+    """Rooscape: with a domain and AI play off, MAP_URL, the website's live map, where the wiki's tile links go (the
+    orb's page is not served on w<id>.play.<domain>). Both wiki builds take it: services.yml's (no registry: the host
+    builds with the services' environment, Rooscape's case) and wiki_args (a registry's build host)."""
+    return {"MAP_URL": f"https://{c['domain']}/map"} if c["domain"] and not ai_play(c) else {}
 
 
 def image(c: dict, target: str, sha: str) -> str:
