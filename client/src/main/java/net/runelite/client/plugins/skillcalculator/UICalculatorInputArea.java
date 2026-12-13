@@ -66,6 +66,7 @@ class UICalculatorInputArea extends JPanel
 		uiFieldTargetLevel = addComponent("Target Level");
 		uiFieldTargetXP = addComponent("Target Experience");
 		uiFieldXPMultiplier = addMultiplicationSpinnerComponent("XP Multiplier", MAX_XP_MULTIPLIER);
+		RooscapeOneX.hide(this, uiFieldXPMultiplier); // Rooscape: 1x only, no XP multiplier to show
 	}
 
 	int getCurrentLevelInput()
