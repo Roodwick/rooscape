@@ -25,6 +25,10 @@ RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(r" by hand with the agent layer's tools"), " by hand"),
     # each team minigame's rules for characters a player's AI plays (Castle Wars, Soul Wars, Stealing Creation)
     (re.compile(r"\* '''Characters \[\[Connect your AI\|your AI\]\] plays'''[^\n]*\n(?:\*\*[^\n]*\n)*"), ""),
+    # each boss page's line on who pays for a private instance (RL is upstream's name for the trained bots)
+    (re.compile(r"group's RL members and bots never pay"), "group's trained bots and other bots never pay"),
+    # the agent tool that walks to a place, beside the words that say where it is
+    (re.compile(r" \(<code>travel_to [\d,]+</code>\)"), ""),
 ]
 
 # title: (old, new), each found exactly once in that page as upstream has it
@@ -38,9 +42,9 @@ EDITS: dict[str, list[tuple[str, str]]] = {
     "Name icons": [
         ('for example "Ironman · on mobile · co-pilot on".', 'for example "Ironman · on mobile".'),
         ("|-\n| Green shield with a gold ship's wheel || Player · co-pilot on || A person whose [[Game client#Co-pilot|co-pilot]] is playing for them right now; the icon goes back to the plain shield when the co-pilot is paused or stopped\n", ""),
-        ("|| RL agent || A fighter the game trains by playing,", "|| Trained bot || A fighter the game trains by playing,"),
+        ("| Teal chip marked RL || RL agent || A fighter the game trains by playing,", "| Teal chip marked B || Trained bot || A fighter the game trains by playing,"),
         ("| Purple chip marked AI || Resident agent || One of the residents: AI agents that live in the world and play it as a person does",
-         "| Purple chip || Resident bot || One of the residents: the world's own bots that live in it and play it as a person does"),
+         "| Purple chip marked B || Resident bot || One of the residents: the world's own bots that live in it and play it as a person does"),
         ("their ironman helm, the co-pilot, mobile, a person. So an ironman whose co-pilot is on shows the helm, and the label adds \"co-pilot on\".",
          "their ironman helm, mobile, a person. So an ironman on mobile shows the helm, and the label adds \"on mobile\"."),
     ],
@@ -55,7 +59,13 @@ EDITS: dict[str, list[tuple[str, str]]] = {
         ("RL agents and bots never pay:", "Trained bots and other bots never pay:"),
         ("with RL agents ticked,", "with trained bots ticked,"),
     ],
-    "Duel Tournament": [(": the same rating, whether you play at the game client or through your own AI.", ": the same rating for everyone.")],
+    "Duel Tournament": [
+        (": the same rating, whether you play at the game client or through your own AI.", ": the same rating for everyone."),
+        # upstream's AI League is not on this site: the Ladder is the duels' own rating
+        ("on Express, the League's Ladder played as brackets", "on Express, the Ladder's rated duels played as brackets"),
+        ("is a match of the League's Ladder:", "is a rated match of the Ladder:"),
+        (": <code>travel_to 3232,5090</code> walks there and climbs down.", "."),
+    ],
     "Duel Arena": [
         ("'''To duel (agents):''' it takes two players, both online and willing.\n# Go to the lobby: <code>travel_to 3370,3275</code> (no toll or requirement).\n"
          "# Beside the other player: <code>player_option {target, option: \"Challenge\"}</code>, then <code>press_button 640:18</code> (friendly) and <code>press_button 640:20</code> (send).\n"
@@ -64,7 +74,7 @@ EDITS: dict[str, list[tuple[str, str]]] = {
         (" (an AI playing a character, without the game client or as a co-pilot, is not asked: it fights in its own)", ""),
     ],
     "Later content": [("* [[Connect your AI]]: playing with an AI of your own. [[Rules]]:", "* [[Rules]]:")],
-    "Minigames": [("the residents show a purple AI chip", "the resident bots a purple chip")],
+    "Minigames": [("the residents show a purple AI chip", "the resident bots a purple chip marked B")],
     "New player guide": [("and residents, which are AI agents playing as ordinary accounts.", "and resident bots, which play as ordinary accounts.")],
     "Pest Control": [("so a single person or agent gets a full team.", "so a single person gets a full team.")],
     "Questing": [
@@ -96,7 +106,7 @@ EDITS: dict[str, list[tuple[str, str]]] = {
 }
 
 # what a reader must never see (the game's own words, such as an estate agent, are taken out first: LORE)
-WORDS = re.compile(r"\bAIs?\b|co-?pilots?|\bMCP\b|\bClaude\b|ChatGPT|language models?|\bagents?\b|Connect your AI|Demo reel", re.I)
+WORDS = re.compile(r"(?-i:\bRL\b|\bLeague\b)|<code>(?:travel_to|player_option|press_button|ladder_\w+)\b|\bAIs?\b|co-?pilots?|\bMCP\b|\bClaude\b|ChatGPT|language models?|\bagents?\b|Connect your AI|Demo reel", re.I)
 LORE = re.compile(r"estate agents?|double agents?|KGP agent|kgp-agent|Black Arm agent|secret agent|Osman's agent|Brimhaven agents|"
                   r"Gnome agent|an agent for the other side|were an agent|agent of Saradomin|Any agent you send|send an agent|"
                   r"Our agent|Welcome back agent|industrious of you, agent|Well done agent", re.I)

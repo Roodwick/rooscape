@@ -742,7 +742,7 @@ public final class AcademyQuesting {
 			text(l, field(r, 1), 6, y + 22, WHITE, Sprites.b12FullId, 0);
 			text(l, field(r, 2), 26, y + 16, WHITE, Sprites.p12FullId, 0);
 			String kind = field(r, 3);
-			if (!kind.isEmpty()) text(l, kind, 26, y + 30, kind.equals("RL") ? TEAL : kind.equals("resident") ? 0x9fbfff : 0xd0a0ff, Sprites.p11FullId, 0);
+			if (!kind.isEmpty()) text(l, RooscapeClient.kindLabel(kind), 26, y + 30, kind.equals("RL") ? TEAL : kind.equals("resident") ? 0x9fbfff : 0xd0a0ff, Sprites.p11FullId, 0);
 			text(l, field(r, 5), 188, y + 16, k == 0 ? YELLOW : WHITE, Sprites.p12FullId, 2);
 			text(l, field(r, 4), 188, y + 30, GREY, Sprites.p11FullId, 2);
 			text(l, field(r, 6), 230, y + 22, YELLOW, Sprites.p11FullId, 2);
