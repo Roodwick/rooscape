@@ -100,7 +100,11 @@ public final class RooscapeHiRes {
 		hb = Math.min(sh, (int) Math.round((top + height) * s));
 		SoftwareRaster.setSize(hi, sw, sh);
 		SoftwareRaster.setClip(hl, ht, hr, hb);
-		SoftwareRaster.fillRect(hl, ht, hr - hl, hb - ht, 0);
+		rows(ht, hb, (y0, y1) -> { // Rooscape: efficiency (was SoftwareRaster.fillRect(hl, ht, hr - hl, hb - ht, 0))
+			for (int y = y0; y < y1; y++) {
+				java.util.Arrays.fill(hi, y * hiW + hl, y * hiW + hr, 0);
+			}
+		});
 		focal = (int) Math.round(512 * s);
 		Rasteriser.prepare();
 		// the walk click's and RuneLite's hover points are offsets from the viewport's middle, in the game's pixels
@@ -119,6 +123,11 @@ public final class RooscapeHiRes {
 			AcademyRuneLite.hoverY = up(hoverY);
 		}
 		drawing = true;
+	}
+
+	/** Whether [begin] has just cleared the picture the scene is drawn into (ScriptRunner.renderGameScene skips its own clear). */
+	public static boolean cleared() {
+		return drawing;
 	}
 
 	private static int up(int v) {
@@ -171,17 +180,59 @@ public final class RooscapeHiRes {
 		for (int y = y0; y < y1; y++) {
 			sampleY[y] = Math.max(ht, Math.min(hb - 1, (int) ((y + 0.5) * scale)));
 		}
-		java.util.Arrays.fill(down, -1); // only the viewport is the world's
-		if (hr <= hl || hb <= ht) {
+		// only the viewport is the world's: -1 everywhere else. Rooscape: efficiency: the viewport is written whole below,
+		// so the rest is filled again only when the viewport is another one than last time
+		boolean drawn = hr > hl && hb > ht;
+		if (!drawn || down != edged || x0 != edgeX0 || y0 != edgeY0 || x1 != edgeX1 || y1 != edgeY1) {
+			java.util.Arrays.fill(down, -1);
+			edged = drawn ? down : null;
+			edgeX0 = x0;
+			edgeY0 = y0;
+			edgeX1 = x1;
+			edgeY1 = y1;
+		}
+		if (!drawn) {
 			return;
 		}
-		for (int y = y0; y < y1; y++) {
-			int o = y * gameW, h = sampleY[y] * hiW;
-			for (int x = x0; x < x1; x++) {
-				int c = hi[h + sampleX[x]] & 0xFFFFFF;
-				gamePixels[o + x] = c;
-				down[o + x] = c;
+		int[] hi = RooscapeHiRes.hi, down = RooscapeHiRes.down, game = gamePixels, sx = sampleX, sy = sampleY;
+		int gw = gameW, hw = hiW, n = x1 - x0;
+		rows(y0, y1, (ya, yb) -> {
+			for (int y = ya; y < yb; y++) {
+				int o = y * gw, h = sy[y] * hw;
+				for (int x = x0; x < x1; x++) {
+					game[o + x] = hi[h + sx[x]] & 0xFFFFFF;
+				}
+				if (n > 0) {
+					System.arraycopy(game, o + x0, down, o + x0, n);
+				}
 			}
+		});
+	}
+
+	/** The [down] whose pixels outside the viewport [edgeX0, edgeX1) x [edgeY0, edgeY1) are known to be -1 ([reduce]). */
+	private static int[] edged;
+	private static int edgeX0, edgeY0, edgeX1, edgeY1;
+
+	/** Rows [y0, y1), a piece at a time. */
+	interface Rows {
+		void run(int y0, int y1);
+	}
+
+	/**
+	 * Rooscape: efficiency. [work] on the rows [y0, y1): many rows are cut into bands done at once on the computer's
+	 * cores (as RooscapeSharpStretch.fillRows; each row's work must not depend on another's), few on the game's thread.
+	 */
+	static void rows(int y0, int y1, Rows work) {
+		int bands = (y1 - y0 + RooscapeSharpStretch.BAND - 1) / RooscapeSharpStretch.BAND;
+		if (bands < 4 || java.util.concurrent.ForkJoinPool.getCommonPoolParallelism() < 2) {
+			if (y1 > y0) {
+				work.run(y0, y1);
+			}
+			return;
 		}
+		java.util.stream.IntStream.range(0, bands).parallel().forEach(b -> {
+			int ya = y0 + b * RooscapeSharpStretch.BAND;
+			work.run(ya, Math.min(y1, ya + RooscapeSharpStretch.BAND));
+		});
 	}
 }

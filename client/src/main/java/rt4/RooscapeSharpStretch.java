@@ -22,6 +22,12 @@ public final class RooscapeSharpStretch {
 	private static double scale;
 	/** Per column and per row of the picture on screen: the two game pixels it blends and the second one's weight (0-256). */
 	private static int[] x0, x1, xw, y0, y1, yw;
+	/** Per game column: the first and the last screen column that samples it ([fillClean]). */
+	private static int[] firstX, lastX;
+	/** Per game row, where the game's frame is not the world's reduced copy: spanAt[row] .. spanAt[row + 1] in [spans], as start and end columns. */
+	private static int[] spanAt = new int[0], spans = new int[1024];
+	/** Dirty stretches of a game row nearer than this are taken as one. */
+	static final int JOIN = 24;
 	private static BufferedImage shown;
 	private static int[] out;
 
@@ -53,7 +59,7 @@ public final class RooscapeSharpStretch {
 		return new int[] {a, b, w};
 	}
 
-	private static void prepare(int gw, int gh, int sw, int sh, double s) {
+	static void prepare(int gw, int gh, int sw, int sh, double s) {
 		if (gw == gameW && gh == gameH && sw == shownW && sh == shownH && s == scale && shown != null) {
 			return;
 		}
@@ -80,6 +86,21 @@ public final class RooscapeSharpStretch {
 			y1[i] = t[1];
 			yw[i] = t[2];
 		}
+		// Rooscape: efficiency (the spans of [fillClean]): per game column, the first and last screen column sampling it
+		firstX = new int[gw];
+		lastX = new int[gw];
+		for (int c = 0, x = 0; c < gw; c++) {
+			while (x < sw && x1[x] < c) {
+				x++;
+			}
+			firstX[c] = x;
+		}
+		for (int c = gw - 1, x = sw - 1; c >= 0; c--) {
+			while (x >= 0 && x0[x] > c) {
+				x--;
+			}
+			lastX[c] = x;
+		}
 		shown = new BufferedImage(sw, sh, BufferedImage.TYPE_INT_RGB);
 		out = ((DataBufferInt) shown.getRaster().getDataBuffer()).getData();
 	}
@@ -96,8 +117,11 @@ public final class RooscapeSharpStretch {
 
 	/** The screen pixels [sx0, sx1) x [sy0, sy1) of the picture worked out from [px], the game's frame, rows [gw] long. */
 	static void fill(int[] px, int gw, int[] dst, int sw, int sx0, int sy0, int sx1, int sy1) {
-		// Rooscape: the sharp 3D world (RooscapeHiRes): where nothing was drawn over the world, its own pixels
-		boolean live = RooscapeHiRes.live() && RooscapeHiRes.hiW == sw && RooscapeHiRes.downW == gw;
+		fill(px, gw, dst, sw, sx0, sy0, sx1, sy1, RooscapeHiRes.live() && RooscapeHiRes.hiW == sw && RooscapeHiRes.downW == gw);
+	}
+
+	/** As above; [live]: the sharp 3D world (RooscapeHiRes) is shown: where nothing was drawn over the world, its own pixels. */
+	static void fill(int[] px, int gw, int[] dst, int sw, int sx0, int sy0, int sx1, int sy1, boolean live) {
 		int[] hi = RooscapeHiRes.hi, down = RooscapeHiRes.down;
 		int hl = RooscapeHiRes.hl, hr = RooscapeHiRes.hr, ht = RooscapeHiRes.ht, hb = RooscapeHiRes.hb;
 		for (int y = sy0; y < sy1; y++) {
@@ -116,6 +140,103 @@ public final class RooscapeSharpStretch {
 		}
 	}
 
+	/**
+	 * Rooscape: efficiency. For the game rows [g0, g1): the stretches of columns where the game's frame [px] differs from
+	 * the world's reduced copy [down], rows [gw] long of which [cols] are the game's (something was drawn over the world there, or it is outside the world's viewport,
+	 * where the copy holds -1). Rows are compared a machine word at a time (Arrays.mismatch), so a row nothing was
+	 * drawn over costs almost nothing.
+	 */
+	static void findSpans(int[] px, int[] down, int gw, int cols, int g0, int g1) {
+		if (spanAt.length < g1 + 1) {
+			spanAt = new int[g1 + 1];
+		}
+		int n = 0;
+		for (int r = g0; r < g1; r++) {
+			spanAt[r] = n;
+			int base = r * gw, c = 0, first = n;
+			while (c < cols) {
+				int m = java.util.Arrays.mismatch(px, base + c, base + cols, down, base + c, base + cols);
+				if (m < 0) {
+					break;
+				}
+				int a = c + m, b = a + 1;
+				while (b < cols && px[base + b] != down[base + b]) {
+					b++;
+				}
+				if (n > first && a - spans[n - 1] < JOIN) {
+					spans[n - 1] = b;
+				} else {
+					if (n + 2 > spans.length) {
+						spans = java.util.Arrays.copyOf(spans, spans.length * 2);
+					}
+					spans[n++] = a;
+					spans[n++] = b;
+				}
+				c = b;
+			}
+		}
+		spanAt[g1] = n;
+	}
+
+	/**
+	 * As [fill] while the sharp 3D world is shown, and the same picture: where the game's two rows a screen row samples
+	 * are the world's copy ([findSpans] found nothing), the screen row is the big picture's row, copied whole; only the
+	 * stretches something was drawn over are worked out pixel by pixel, by [fill] itself.
+	 */
+	static void fillClean(int[] px, int gw, int[] dst, int sw, int sx0, int sy0, int sx1, int sy1) {
+		int[] hi = RooscapeHiRes.hi;
+		int hl = Math.max(sx0, RooscapeHiRes.hl), hr = Math.min(sx1, RooscapeHiRes.hr), ht = RooscapeHiRes.ht, hb = RooscapeHiRes.hb;
+		int[] at = spanAt, sp = spans;
+		for (int y = sy0; y < sy1; y++) {
+			if (y < ht || y >= hb || hl >= hr) {
+				fill(px, gw, dst, sw, sx0, y, sx1, y + 1, true);
+				continue;
+			}
+			if (sx0 < hl) {
+				fill(px, gw, dst, sw, sx0, y, hl, y + 1, true);
+			}
+			if (hr < sx1) {
+				fill(px, gw, dst, sw, hr, y, sx1, y + 1, true);
+			}
+			int ra = y0[y], rb = y1[y], o = y * sw;
+			int i = at[ra], ie = at[ra + 1], j = at[rb], je = at[rb + 1];
+			if (ra == rb) {
+				j = je;
+			}
+			int x = hl; // the row is done up to here
+			while (i < ie || j < je) {
+				int c0, c1;
+				if (j >= je || i < ie && sp[i] <= sp[j]) {
+					c0 = sp[i];
+					c1 = sp[i + 1];
+					i += 2;
+				} else {
+					c0 = sp[j];
+					c1 = sp[j + 1];
+					j += 2;
+				}
+				int a = Math.max(x, firstX[c0]), b = Math.min(hr, lastX[c1 - 1] + 1);
+				if (b <= a) {
+					continue;
+				}
+				if (a > x) {
+					System.arraycopy(hi, o + x, dst, o + x, a - x);
+				}
+				fill(px, gw, dst, sw, a, y, b, y + 1, true);
+				x = b;
+			}
+			if (x < hr) {
+				System.arraycopy(hi, o + x, dst, o + x, hr - x);
+			}
+		}
+	}
+
+	/** Whether [fillClean] can do [fill]'s work: the sharp 3D world is shown and its pictures are this frame's sizes. */
+	static boolean clean(int[] px, int gw, int sw) {
+		return RooscapeHiRes.live() && RooscapeHiRes.hiW == sw && RooscapeHiRes.downW == gw && RooscapeHiRes.down.length >= gw * gameH
+			&& px.length >= gw * gameH && RooscapeHiRes.hi.length >= sw * shownH;
+	}
+
 	/** Rows a piece of a big frame's work is cut into for the other cores ([fillRows]). */
 	static final int BAND = 64;
 	/** A redrawn area smaller than this (screen pixels) is worked out on the game's thread alone. */
@@ -127,13 +248,25 @@ public final class RooscapeSharpStretch {
 	 */
 	static void fillRows(int[] px, int gw, int[] dst, int sw, int sx0, int sy0, int sx1, int sy1) {
 		int bands = (sy1 - sy0 + BAND - 1) / BAND;
+		boolean clean = sx0 < sx1 && sy0 < sy1 && clean(px, gw, sw); // Rooscape: efficiency (untouched world rows are copied whole)
+		if (clean) {
+			findSpans(px, RooscapeHiRes.down, gw, gameW, y0[sy0], y1[sy1 - 1] + 1);
+		}
 		if ((long) (sx1 - sx0) * (sy1 - sy0) < SPLIT_AT || bands < 2 || java.util.concurrent.ForkJoinPool.getCommonPoolParallelism() < 2) {
-			fill(px, gw, dst, sw, sx0, sy0, sx1, sy1);
+			if (clean) {
+				fillClean(px, gw, dst, sw, sx0, sy0, sx1, sy1);
+			} else {
+				fill(px, gw, dst, sw, sx0, sy0, sx1, sy1);
+			}
 			return;
 		}
 		java.util.stream.IntStream.range(0, bands).parallel().forEach(b -> {
 			int y0 = sy0 + b * BAND;
-			fill(px, gw, dst, sw, sx0, y0, sx1, Math.min(sy1, y0 + BAND));
+			if (clean) {
+				fillClean(px, gw, dst, sw, sx0, y0, sx1, Math.min(sy1, y0 + BAND));
+			} else {
+				fill(px, gw, dst, sw, sx0, y0, sx1, Math.min(sy1, y0 + BAND));
+			}
 		});
 	}
 
