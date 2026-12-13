@@ -147,10 +147,12 @@ object StrangeBox {
 class StrangeBoxListeners : InteractionListener, InterfaceListener {
     override fun defineListeners() {
         on(Items.STRANGE_BOX_3062, IntType.ITEM, "open") { player, _ ->
+            if (RooscapeRandomEvents.strangeBoxOff()) { RooscapeRandomEvents.openStrangeBox(player); return@on true } // Rooscape
             StrangeBox.open(player)
             return@on true
         }
         on(Items.STRANGE_BOX_3062, IntType.ITEM, "drop") { player, _ ->
+            if (RooscapeRandomEvents.strangeBoxOff()) { RooscapeRandomEvents.dropStrangeBox(player); return@on true } // Rooscape
             sendMessage(player, "The box slips out of your hands, and another one appears in your pack!")
             StrangeBox.give(player)
             return@on true
@@ -170,7 +172,7 @@ class StrangeBoxListeners : InteractionListener, InterfaceListener {
 /** Ignored boxes multiply: every five minutes a player holding one gets another. */
 class StrangeBoxTimer : RSTimer(500, "strangebox", isSoft = true, isAuto = true) {
     override fun run(entity: Entity): Boolean {
-        if (entity is Player && inInventory(entity, Items.STRANGE_BOX_3062)) {
+        if (entity is Player && inInventory(entity, Items.STRANGE_BOX_3062) && !RooscapeRandomEvents.strangeBoxOff()) { // Rooscape: off, it no longer multiplies
             StrangeBox.give(entity)
             sendMessage(entity, "Your strange box hums, and another one appears.")
         }
