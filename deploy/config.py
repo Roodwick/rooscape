@@ -811,7 +811,9 @@ def wiki_args(c: dict) -> dict:
     """The wiki image's build arguments (deploy/docker/Dockerfile): the public addresses its pages' links are written with as
     its database is built, so a wiki image is one config's."""
     e = services_env(c)
-    return {"ORB_URL": e["ORB_URL"], "DOWNLOADS_URL": e["DOWNLOADS_URL"]}
+    # Rooscape: with a domain and AI play off, the pages' tile links go to the website's live map (wiki/site/render.py MAP_URL)
+    rooscape = {"MAP_URL": f"https://{c['domain']}/map"} if c["domain"] and not ai_play(c) else {}
+    return {"ORB_URL": e["ORB_URL"], "DOWNLOADS_URL": e["DOWNLOADS_URL"], **rooscape}
 
 
 def image(c: dict, target: str, sha: str) -> str:
