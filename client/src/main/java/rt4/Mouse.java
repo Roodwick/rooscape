@@ -132,6 +132,7 @@ public final class Mouse implements MouseListener, MouseMotionListener, FocusLis
 		int x = event.getX();
 		int y = event.getY();
 		AcademyRuneLite.mouseMotion(event); // academy: RuneLite's mouse listeners (an overlay dragged with Alt)
+		if (RooscapeCamera.dragged(event)) return; // Rooscape: Camera plugin: a drag that turns the camera
 
 		if (SwingUtilities.isMiddleMouseButton(event)) return;
 
@@ -146,6 +147,7 @@ public final class Mouse implements MouseListener, MouseMotionListener, FocusLis
 	@Override
 	public final synchronized void mouseReleased(@OriginalArg(0) MouseEvent event) {
 		RooscapeStretch.mouse(event); // Rooscape: Stretched Mode: the game's own coordinates
+		RooscapeCamera.released(event); // Rooscape: Camera plugin: a camera drag ends
 		AcademyRuneLite.mouseMotion(event); // academy: RuneLite's mouse listeners (an overlay dropped)
 		if (instance != null) {
 			idleLoops = 0;
@@ -180,6 +182,7 @@ public final class Mouse implements MouseListener, MouseMotionListener, FocusLis
 	@Override
 	public final synchronized void mousePressed(@OriginalArg(0) MouseEvent event) {
 		RooscapeStretch.mouse(event); // Rooscape: Stretched Mode: the game's own coordinates
+		if ((event = RooscapeCamera.pressed(event)) == null) return; // Rooscape: Camera plugin: the camera took the press (middle, or right over the game)
 		if (SwingUtilities.isMiddleMouseButton(event)) {
 			return;
 		}

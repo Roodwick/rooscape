@@ -1,8 +1,14 @@
 package rt4;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.awt.Canvas;
+import java.awt.event.InputEvent;
+import java.awt.event.MouseEvent;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -12,11 +18,18 @@ import org.junit.Test;
 /** Rooscape: the Camera plugin (RooscapeCamera), and the places in upstream's files that call it. */
 public class RooscapeCameraTest {
 	private final int zoom = Camera.ZOOM, pitch = Camera.cameraPitch;
-	private final double pitchTarget = Camera.pitchTarget;
+	private final double pitchTarget = Camera.pitchTarget, yawTarget = Camera.yawTarget;
+	private final int menuSize = MiniMenu.size;
 
 	@After
 	public void off() {
+		RooscapeCamera.setControls(false, true, false, true, false, false, false, 100, false, RooscapeCamera.CTRL_NONE, 600, false);
 		RooscapeCamera.set(false, true, 1200, 50, false, true);
+		RooscapeCamera.loop(); // nothing left over
+		Keyboard.pressedKeys[Keyboard.KEY_CTRL] = false;
+		RooscapeCamera.loop();
+		MiniMenu.size = menuSize;
+		Camera.yawTarget = yawTarget;
 		Camera.ZOOM = zoom;
 		Camera.cameraPitch = pitch;
 		Camera.pitchTarget = pitchTarget;
@@ -132,6 +145,159 @@ public class RooscapeCameraTest {
 		assertEquals(3500, RooscapeCamera.modelFar);
 	}
 
+	private static MouseEvent press(int button, int x, int y) {
+		int mask = button == MouseEvent.BUTTON2 ? InputEvent.BUTTON2_DOWN_MASK : button == MouseEvent.BUTTON3 ? InputEvent.BUTTON3_DOWN_MASK : InputEvent.BUTTON1_DOWN_MASK;
+		return new MouseEvent(new Canvas(), MouseEvent.MOUSE_PRESSED, 0, mask, x, y, 1, false, button);
+	}
+
+	private static MouseEvent drag(int button, int x, int y) {
+		int mask = button == MouseEvent.BUTTON2 ? InputEvent.BUTTON2_DOWN_MASK : InputEvent.BUTTON3_DOWN_MASK;
+		return new MouseEvent(new Canvas(), MouseEvent.MOUSE_DRAGGED, 0, mask, x, y, 1, false, 0);
+	}
+
+	private static MouseEvent release(int button) {
+		return new MouseEvent(new Canvas(), MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, 1, false, button);
+	}
+
+	private static void menu(int... actions) {
+		MiniMenu.size = actions.length;
+		System.arraycopy(shorts(actions), 0, MiniMenu.actions, 0, actions.length);
+	}
+
+	private static short[] shorts(int... v) {
+		short[] s = new short[v.length];
+		for (int i = 0; i < v.length; i++) {
+			s[i] = (short) v[i];
+		}
+		return s;
+	}
+
+	@Test
+	public void offTheMouseIsTheGamesOwn() {
+		RooscapeCamera.setControls(true, true, false, true, false, false, false, 300, true, RooscapeCamera.CTRL_RESET, 600, true);
+		MouseEvent e = press(MouseEvent.BUTTON2, 10, 10);
+		assertSame(e, RooscapeCamera.pressed(e));
+		menu(MiniMenu.WALK_HERE, 1005);
+		e = press(MouseEvent.BUTTON3, 10, 10);
+		assertSame(e, RooscapeCamera.pressed(e));
+		assertFalse(RooscapeCamera.dragged(drag(MouseEvent.BUTTON3, 50, 10)));
+		assertEquals(1.0, RooscapeCamera.speed(), 0);
+		assertTrue(RooscapeCamera.shake());
+		assertEquals(300, RooscapeCamera.pushUp(300));
+	}
+
+	@Test
+	public void theMiddleButtonTurnsTheCamera() {
+		on();
+		Camera.cameraX = Camera.cameraY = 0;
+		Camera.yawTarget = 100;
+		Camera.pitchTarget = 200;
+		assertNull("the camera takes the press", RooscapeCamera.pressed(press(MouseEvent.BUTTON2, 100, 100)));
+		assertTrue(RooscapeCamera.dragged(drag(MouseEvent.BUTTON2, 140, 80))); // right 40, up 20
+		assertEquals("applied on the game's thread, not before", 100, Camera.yawTarget, 0);
+		RooscapeCamera.loop();
+		assertEquals(100 + 40 * RooscapeCamera.YAW_PER_PIXEL, Camera.yawTarget, 0.001);
+		assertEquals("up raises the camera", 200 + 20 * RooscapeCamera.PITCH_PER_PIXEL, Camera.pitchTarget, 0.001);
+		RooscapeCamera.released(release(MouseEvent.BUTTON2));
+		assertFalse(RooscapeCamera.dragged(drag(MouseEvent.BUTTON2, 200, 80)));
+		// inverted and twice as fast
+		RooscapeCamera.setControls(false, true, false, true, false, true, true, 200, false, RooscapeCamera.CTRL_NONE, 600, false);
+		Camera.yawTarget = 500;
+		Camera.pitchTarget = 200;
+		RooscapeCamera.pressed(press(MouseEvent.BUTTON2, 0, 0));
+		RooscapeCamera.dragged(drag(MouseEvent.BUTTON2, 10, 10));
+		RooscapeCamera.loop();
+		assertEquals(500 - 10 * RooscapeCamera.YAW_PER_PIXEL * 2, Camera.yawTarget, 0.001);
+		assertEquals(200 + 10 * RooscapeCamera.PITCH_PER_PIXEL * 2, Camera.pitchTarget, 0.001);
+		assertEquals("the arrow keys too", 2.0, RooscapeCamera.speed(), 0);
+	}
+
+	@Test
+	public void middleButtonOpensMenuIsARightPress() {
+		on();
+		RooscapeCamera.setControls(false, true, false, true, true, false, false, 100, false, RooscapeCamera.CTRL_NONE, 600, false);
+		MouseEvent e = RooscapeCamera.pressed(press(MouseEvent.BUTTON2, 30, 40));
+		assertEquals(MouseEvent.BUTTON3, e.getButton());
+		assertTrue("Mouse.mousePressed reads the right button from the modifiers", (e.getModifiersEx() & InputEvent.BUTTON3_DOWN_MASK) != 0);
+		assertEquals(0, e.getModifiersEx() & InputEvent.BUTTON2_DOWN_MASK);
+		assertEquals(30, e.getX());
+		assertEquals(40, e.getY());
+	}
+
+	@Test
+	public void rightClickMovesCameraOverTheGameUnlessThereIsAMenuWorthOpening() {
+		on();
+		RooscapeCamera.setControls(true, true, false, true, false, false, false, 100, false, RooscapeCamera.CTRL_NONE, 600, false);
+		menu(1005, MiniMenu.WALK_HERE); // bare ground
+		assertNull(RooscapeCamera.pressed(press(MouseEvent.BUTTON3, 5, 5)));
+		RooscapeCamera.released(release(MouseEvent.BUTTON3));
+		menu(1005, MiniMenu.WALK_HERE, MiniMenu.NPC_EXAMINE, 2000 + MiniMenu.NPC_ACTION_2); // a monster (Attack put below)
+		MouseEvent e = press(MouseEvent.BUTTON3, 5, 5);
+		assertSame("its menu opens", e, RooscapeCamera.pressed(e));
+		assertFalse("and blocks the camera", RooscapeCamera.dragged(drag(MouseEvent.BUTTON3, 50, 5)));
+		menu(1005, MiniMenu.WALK_HERE, MiniMenu.LOC_ACTION_EXAMINE); // scenery with Examine only
+		assertNull(RooscapeCamera.pressed(press(MouseEvent.BUTTON3, 5, 5)));
+		RooscapeCamera.released(release(MouseEvent.BUTTON3));
+		RooscapeCamera.setControls(true, true, true, false, false, false, false, 100, false, RooscapeCamera.CTRL_NONE, 600, false);
+		e = press(MouseEvent.BUTTON3, 5, 5);
+		assertSame("Right-click examine", e, RooscapeCamera.pressed(e));
+		assertTrue("the menu does not block the camera", RooscapeCamera.dragged(drag(MouseEvent.BUTTON3, 50, 5)));
+		RooscapeCamera.released(release(MouseEvent.BUTTON3));
+		menu(1005, MiniMenu.COMPONENT_ACTION_CLOSE); // over an interface
+		e = press(MouseEvent.BUTTON3, 5, 5);
+		assertSame(e, RooscapeCamera.pressed(e));
+		e = press(MouseEvent.BUTTON1, 5, 5);
+		assertSame("a left click is the game's", e, RooscapeCamera.pressed(e));
+	}
+
+	@Test
+	public void theMenuIsReadForWhatIsUnderTheCursor() {
+		assertEquals(RooscapeCamera.NOT_SCENE, RooscapeCamera.sceneMenu(1, shorts(1005)));
+		assertEquals(RooscapeCamera.NOTHING, RooscapeCamera.sceneMenu(2, shorts(1005, MiniMenu.WALK_HERE)));
+		assertEquals(RooscapeCamera.NOTHING, RooscapeCamera.sceneMenu(2, shorts(1005, 2000 + MiniMenu.WALK_HERE)));
+		assertEquals(RooscapeCamera.EXAMINE, RooscapeCamera.sceneMenu(3, shorts(1005, MiniMenu.WALK_HERE, MiniMenu.OBJ_EXAMINE)));
+		assertEquals(RooscapeCamera.ENTITY, RooscapeCamera.sceneMenu(3, shorts(1005, MiniMenu.WALK_HERE, MiniMenu.PLAYER_ACTION_TRADE)));
+		assertEquals("only the first size entries", RooscapeCamera.NOTHING, RooscapeCamera.sceneMenu(2, shorts(1005, MiniMenu.WALK_HERE, MiniMenu.LOC_ACTION_1)));
+	}
+
+	@Test
+	public void ctrlZoomsToTheResetPosition() {
+		on();
+		RooscapeCamera.setControls(false, true, false, true, false, false, false, 100, false, RooscapeCamera.CTRL_HOLD, 2000, false);
+		Camera.ZOOM = 700;
+		Keyboard.pressedKeys[Keyboard.KEY_CTRL] = true;
+		RooscapeCamera.loop();
+		assertEquals("held: the reset zoom", 2000, Camera.ZOOM);
+		RooscapeCamera.loop();
+		assertEquals(2000, Camera.ZOOM);
+		Keyboard.pressedKeys[Keyboard.KEY_CTRL] = false;
+		RooscapeCamera.loop();
+		assertEquals("let go: back", 700, Camera.ZOOM);
+		RooscapeCamera.setControls(false, true, false, true, false, false, false, 100, false, RooscapeCamera.CTRL_RESET, 9999, false);
+		Keyboard.pressedKeys[Keyboard.KEY_CTRL] = true;
+		RooscapeCamera.loop();
+		assertEquals("pressed: reset, inside the limits", 2400, Camera.ZOOM);
+		Camera.ZOOM = 800;
+		RooscapeCamera.loop();
+		assertEquals("only once a press", 800, Camera.ZOOM);
+		RooscapeCamera.setControls(false, true, false, true, false, false, false, 100, false, RooscapeCamera.CTRL_NONE, 2000, false);
+		Keyboard.pressedKeys[Keyboard.KEY_CTRL] = false;
+		RooscapeCamera.loop();
+		Keyboard.pressedKeys[Keyboard.KEY_CTRL] = true;
+		RooscapeCamera.loop();
+		assertEquals("None: Ctrl is the game's", 800, Camera.ZOOM);
+	}
+
+	@Test
+	public void shakeAndPushUpCanBeSwitchedOff() {
+		on();
+		assertTrue(RooscapeCamera.shake());
+		assertEquals(300, RooscapeCamera.pushUp(300));
+		RooscapeCamera.setControls(false, true, false, true, false, false, false, 100, true, RooscapeCamera.CTRL_NONE, 600, true);
+		assertFalse(RooscapeCamera.shake());
+		assertEquals(0, RooscapeCamera.pushUp(300));
+	}
+
 	/**
 	 * The lines in upstream's own files the Camera plugin hangs on. An upstream update that rewrites one of these places
 	 * drops the line without a conflict anyone would notice until the plugin is switched on: this says which.
@@ -152,6 +318,15 @@ public class RooscapeCameraTest {
 		assertEquals("SceneGraph: the ground's depth", 1, count(src("rt4/SceneGraph.java"), "viewDistance = (short) RooscapeCamera.depth(GlobalJsonConfig.drawDistance() * 140);"));
 		assertEquals("SoftwareModel.render: the models' far clip", 1, count(src("rt4/SoftwareModel.java"), "d >= RooscapeCamera.modelFar"));
 		assertEquals("no 3500 left in SoftwareModel.render's clip", 0, count(src("rt4/SoftwareModel.java"), "d >= 3500"));
+		String mouse = src("rt4/Mouse.java");
+		assertEquals("Mouse.mousePressed", 1, count(mouse, "if ((event = RooscapeCamera.pressed(event)) == null) return;"));
+		assertEquals("Mouse.mouseDragged", 1, count(mouse, "if (RooscapeCamera.dragged(event)) return;"));
+		assertEquals("Mouse.mouseReleased", 1, count(mouse, "RooscapeCamera.released(event);"));
+		assertEquals("Protocol: each loop", 1, count(src("rt4/Protocol.java"), "RooscapeCamera.loop();"));
+		assertEquals("GameShell.mainInputLoop: the arrow keys' speed", 2, count(src("rt4/GameShell.java"), ") * RooscapeCamera.speed();"));
+		String script = src("rt4/ScriptRunner.java");
+		assertEquals("ScriptRunner: the push up near buildings", 1, count(script, "if (savedRenderX < RooscapeCamera.pushUp(Camera.maxPitchDistance / 256)) {"));
+		assertEquals("ScriptRunner: camera shake", 1, count(script, "if (Camera.customCameraActive[i] && RooscapeCamera.shake()) {"));
 	}
 
 	static String src(String path) throws Exception {
