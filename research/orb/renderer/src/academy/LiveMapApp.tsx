@@ -40,7 +40,7 @@ import { SidePanel, livePanel } from "./SidePanel";
 const PHONE_MAX_DISTANCE = 96;
 const NO_CACHE = { match: async () => undefined, matchAll: async () => [], put: async () => undefined } as unknown as Cache;
 const fmt = (n: number) => Number(n).toLocaleString("en-US");
-const KINDS: [string, string][] = [["humans", "Humans"], ["ai", "AI"], ["rl", "RL agents"], ["bots", "Game bots"]];
+const KINDS: [string, string][] = [["humans", "Humans"], ["rl", "RL agents"], ["bots", "Game bots"]]; // Rooscape: no AI play, so no AI count
 
 type Loaded = { mapViewer: MapViewer; players: Players; squares: Set<number>; squaresV: number };
 /** One of the signed-in visitor's characters (the Account page's list): its key, world and whether it plays now. */
@@ -498,9 +498,6 @@ function Dock({ live, tab, setTab, mine, replay, queue, play, goLive, back, foll
             )}
             {open === "info" && <InfoBox fold={fold} />}
             <div className="live-tabs" role="tablist">
-                <a className="live-tab live-home rs-border rs-background" href="/" title="The OSRS Academy website">
-                    {PHONE ? "Academy" : "OSRS Academy"}
-                </a>
                 {tabs.map(([t, label]) => (
                     <div
                         key={t}
@@ -638,7 +635,6 @@ function Yours({ live, mine }: { live: LiveMap; mine: Mine[] }): JSX.Element | n
                 >
                     <span>
                         <span className={"live-dot " + (c.online ? "open" : "closed")} /> <span className="live-name">{live.nameOf(c.key)}</span>
-                        {c.ai && <span className="live-dim"> AI</span>}
                     </span>
                     <span className="live-dim">{live.worlds.find((w) => w.id === c.world)?.name}</span>
                 </div>
