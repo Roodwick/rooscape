@@ -277,7 +277,7 @@ object Login {
         session.lastPing = System.currentTimeMillis()
         try {
             LoginParser(player.details).initialize(player, opcode == RECONNECT_LOGIN_OP)
-            sendMSEvents(player.details)
+            platform.accounts.RooscapeSocial.afterLogin(player) { sendMSEvents(player.details) } // Rooscape: once the login is answered (RooscapeSocial)
         } catch (e: Exception) {
             e.printStackTrace()
             session.disconnect()
