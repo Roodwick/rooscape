@@ -16,7 +16,8 @@ upstream base):
      sees only a copy of that tree: upstream's new code is not trusted before it is read;
   4. writes report.txt and report.json in --work and, with --post, sends the report to the Discord webhook the host's
      monitor uses (<data_dir>/monitor.json alerts.discord_webhook, else secrets.env ALERT_DISCORD_WEBHOOK). The webhook
-     is read there and nowhere printed.
+     is read there and nowhere printed. When upstream has something new, the last message is a fenced block to paste
+     into the Rooscape Claude project, so Claude manages the update by the project's rules.
 
 A commit is "ready" when Rooscape's changes rebase onto it cleanly and the guard tests pass there; "needs a managed
 merge" when a change of Rooscape's conflicts with it or a guard test fails. Nothing is installed by this script.
@@ -264,6 +265,43 @@ def report(r: dict) -> list:
     return out
 
 
+RULES = ("Manage this update under the Rooscape project rules: read claude/00-START-HERE.md, 01-STATE.md and 05-UPSTREAM-UPDATES.md; "
+         "pull the live code; summarize what upstream changed and every conflict with my changes; strip any AI-play additions "
+         "(players' AI stays out); run all guard suites on the rebased branch; package with checksums, a backup and a way back; "
+         "install only after I approve, one step at a time.")
+
+
+def prompt(r: dict) -> str:
+    """A fenced block to paste into the Rooscape Claude project, so Claude manages the update: heads, which commits are
+    checked compatible and which need a managed merge, and the rules. One Discord message (under 1900 characters),
+    short commit names and Rooscape's own change names only: no upstream text, no secret. "" when nothing is new."""
+    if not r or not r.get("steps"):
+        return ""
+    clean = lambda t: str(t).replace("`", "'")  # noqa: E731 - a backtick would end the fence
+    n = len(r["steps"])
+    by = {s: [x for x in r["steps"] if x["state"] == s] for s in ("ready", "clean", "red", "merge", "after")}
+    span = lambda xs: f"{xs[0]['commit']}..{xs[-1]['commit']}"  # noqa: E731
+    out = [f"Rooscape upstream update (daily check {time.strftime('%Y-%m-%d')}).",
+           f"Upstream DJuboor/osrs-academy main: {r['base']}..{r['tip']} ({n} commit{'s' if n != 1 else ''}). "
+           f"Rooscape branch rooscape at {r['local']}, {r['patches']} own changes on {r['base']}."]
+    if by["ready"]:
+        out.append(f"Checked compatible (rebase clean, guard tests pass at {r['tested_at']}): {len(by['ready'])}, {span(by['ready'])}.")
+    if by["clean"]:
+        out.append(f"Rebase cleanly, tests not run: {len(by['clean'])}, {span(by['clean'])}.")
+    if by["red"]:
+        bad = ", ".join(s for s, v in r["tests"].items() if not v.startswith("pass"))
+        out.append(f"Need a managed merge: {len(by['red'])}, {span(by['red'])} (rebase clean, guard suites fail at {r['tested_at']}: {bad}).")
+    if by["merge"] or by["after"]:
+        rest = by["merge"] + by["after"]
+        out.append(f"Need a managed merge: {len(rest)}, {span(rest)} (conflict from {r['first_bad']} on).")
+        for c in r["conflicts"][:4]:
+            out.append(f"- Rooscape change \"{clean(c['change'])[:80]}\" ({c['commit']}) in {clean(', '.join(c['files'][:3]))[:120]}")
+        if len(r["conflicts"]) > 4:
+            out.append(f"- and {len(r['conflicts']) - 4} more changes")
+    body = "\n".join(out)[:1800 - len(RULES)] + "\n" + RULES  # the rules are never cut
+    return "```text\n" + body + "\n```"
+
+
 def webhook(data: Path) -> str:
     try:
         hook = (json.loads((data / "monitor.json").read_text()).get("alerts") or {}).get("discord_webhook") or ""
@@ -277,8 +315,9 @@ def webhook(data: Path) -> str:
     return hook
 
 
-def post(hook: str, lines: list) -> int:
-    """The lines in messages of at most 1900 characters; how many were sent."""
+def post(hook: str, lines: list, block: str = "") -> int:
+    """The lines in messages of at most 1900 characters, then the copy-paste block as a message of its own (a fence
+    split over two messages would not copy as one); how many were sent."""
     chunks, cur = [], ""
     for l in lines:
         if len(cur) + len(l) + 1 > 1900:
@@ -286,6 +325,8 @@ def post(hook: str, lines: list) -> int:
             cur = ""
         cur += l[:1890] + "\n"
     chunks.append(cur)
+    if block:
+        chunks.append("To have Claude manage it, paste this into the Rooscape project:\n" + block[:1830])
     for i, c in enumerate(chunks):
         body = json.dumps({"content": c if c.strip() else "​", "allowed_mentions": {"parse": []}}).encode()
         req = urllib.request.Request(hook, body, {"Content-Type": "application/json", "User-Agent": "rs-monitor"})  # Discord refuses urllib's own
@@ -323,20 +364,20 @@ def main() -> int:
             print(inventory(k))
             return 0
         r = examine(k, suites, a.sandbox)
-        lines = report(r)
+        lines, block = report(r), prompt(r)
         (work / "report.json").write_text(json.dumps(r, indent=1) + "\n")
     except Exception as e:  # the report says so: a check that died silently would read as "nothing new"
         lines = [f"**Rooscape upstream check could not finish:** {type(e).__name__}: {str(e)[:500]}", "See ~/upstream-check/check.log on toddserver."]
-        r = None
-    (work / "report.txt").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines))
+        r, block = None, ""
+    (work / "report.txt").write_text("\n".join(lines + ([block] if block else [])) + "\n")
+    print("\n".join(lines + ([block] if block else [])))
     if a.post:
         hook = webhook(data)
         if not hook:
             print("upstream-check: no Discord webhook in monitor.json or secrets.env: not posted")
             return 1
         try:
-            print(f"upstream-check: posted in {post(hook, lines)} message(s)")
+            print(f"upstream-check: posted in {post(hook, lines, block)} message(s)")
         except (OSError, ValueError) as e:
             print(f"upstream-check: the webhook did not take it: {type(e).__name__}")  # never the address
             return 1
