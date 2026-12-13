@@ -427,7 +427,7 @@ up_images() {
   fetch wiki academy-wiki
 }
 up_services() {
-  hostagent
+  if [ -n "${ROOSCAPE_HOSTAGENT:-}" ]; then hostagent; fi   # Rooscape: the host agent stays off (03-DECISIONS; rooscape-container-harden)
   # An image is rebuilt only when something it is made from moved since the services last went up. The wiki's: its own
   # files, the presets and sprites it copies, and the server's data tables and cache (drops, shops, spawns, items: most
   # of its knowledge store). A change to the server's code alone does not rebuild it: the store is dumped from a
@@ -440,7 +440,7 @@ up_services() {
   # seat, fight and wall servers) and the residents' (academy-agents) are pulled as published (deploy/publish.sh), and
   # their services restart when the image they run by changed.
   local envsum last lasta lastv lastw lastr lastenv lastc wiki=first agents="" viewer=first web=first camera="" rl="" code="" conf="" s id
-  envsum=$({ cfg services-env; cfg wiki-worlds; cfg web-config; cfg caddyfile; } | shasum | cut -c1-16)
+  envsum=$({ cfg services-env; cfg wiki-worlds; cfg web-config; cfg caddyfile; cat deploy/docker/services.rooscape.yml 2>/dev/null || true; } | shasum | cut -c1-16)   # Rooscape: its override too
   lastw=$(on "cat $data/services.web.sha 2>/dev/null" || true)
   if [ -n "$lastw" ] && git cat-file -e "$lastw^{commit}" 2>/dev/null && on "docker ps --format '{{.Names}}' | grep -qx academy-services-web-1"; then
     web=$(git diff --name-only "$lastw" "$sha" -- web research/rl/league/releases.json research/rl/league/bench/models.json server/data/academy/sprites/ui server/data/academy/sprites/item server/data/academy/sprites/task server/data/academy/fonts | sed -n 1p || true)
@@ -497,13 +497,14 @@ up_services() {
   on "mkdir -p $data/web/client $data/web/status $data/hostagent 2>/dev/null || true"
   # the Discord player's own folder, its user's alone, for the same reason
   if cfg services-env | grep -q '^DISCORD_PLAYER_'; then on "mkdir -p -m 700 $data/discordplayer"; fi
-  local dc="docker compose -p academy-services -f deploy/docker/services.yml --project-directory . --env-file .env.services"
+  local dc="docker compose -p academy-services -f deploy/docker/services.yml --project-directory . --env-file .env.services -f deploy/docker/services.rooscape.yml"   # Rooscape: this override
   on "cd $b && (umask 077; rm -f .env.services; cat services.env $data/secrets.env > .env.services)"
   # each image that moved: built here, or with a registry pulled under the same name
   for s in wiki viewer web camera; do [ -z "${!s}" ] || { if pulls; then fetch $s academy-$s; else on "cd $b && $dc build -q $s >/dev/null"; fi; }; done
   # a fight server started by hand before it was a service (research/rl's launch/fight.sh on the RL host) holds the name rlfight: it goes
   on "[ -n \"\$(docker inspect -f '{{index .Config.Labels \"com.docker.compose.project\"}}' rlfight 2>/dev/null)\" ] || docker rm -f rlfight >/dev/null 2>&1 || true"
   on "cd $b && $dc up -d --remove-orphans >/dev/null"  # no --build: only an image that is missing is built here (a published one changed: recreated)
+  on "rm -f $b/.env.services"   # Rooscape: the copy of secrets.env goes once the services run (rooscape-container-harden)
   # the wiki and the website ask the worlds on this host by container name (config.py inside_url): on each one's network
   for w in $(cfg services-worlds); do for s in wiki web camera; do
     on "docker network connect academy-${w}_default academy-services-$s-1 2>/dev/null || true"   # already joined, or no such world yet

@@ -90,7 +90,7 @@ HOME = "host: box\ndata_dir: ~/rs\nworlds:\n  express: {id: 6}\n"
 PUBLIC = HOME + f"registry: {REGISTRY}\nbuild_host: builder\n"
 BUILD = (f"set -o pipefail; cd ~/rs/builds/{SHA} && f=deploy/docker/Dockerfile; [ ! -f $f.legacy ] || f=$f.legacy; docker build -f $f --target server "
          f"--build-arg UID=$(id -u) --build-arg GID=$(id -g) -t academy:{SHA} . >build.log 2>&1 && touch .built")
-COMPOSE = f"cd ~/rs/builds/{SHA} && docker compose -p academy-services -f deploy/docker/services.yml --project-directory . --env-file .env.services"
+COMPOSE = f"cd ~/rs/builds/{SHA} && docker compose -p academy-services -f deploy/docker/services.yml --project-directory . --env-file .env.services -f deploy/docker/services.rooscape.yml"  # Rooscape: its override (rooscape-container-harden)
 
 
 def test_without_a_registry_a_host_builds_its_own_images_as_before(stack):
@@ -346,7 +346,8 @@ def test_worlds_restarted_at_once_each_copy_the_added_worlds_without_tripping_on
     assert json.loads((tmp_path / "config.worlds.json").read_text())["express10"]["id"] == 10
 
 
-def test_the_services_bring_the_host_agent_up_and_the_website_its_socket(stack):
+def test_the_services_bring_the_host_agent_up_and_the_website_its_socket(stack, monkeypatch):
+    monkeypatch.setenv("ROOSCAPE_HOSTAGENT", "1")  # Rooscape: off unless asked for (rooscape-container-harden)
     told = stack(HOME, "up", "services")
     box = " | ".join(told["box"])
     # Then the host has the agent's token, its config as JSON, the agent and its unit, restarted when either moved
