@@ -807,7 +807,7 @@ public final class client extends GameShell {
 	protected final void mainRedraw() {
 		if(DisplayMode.resizableSD && !GlRenderer.enabled && InterfaceList.components != null){ // academy: resizable from the start, before the interfaces are loaded
 			GameShell.fullRedraw = true;
-			InterfaceList.fullRedrawAllInterfaces();
+			RooscapeFrame.redrawAll(); // Rooscape: efficiency (was InterfaceList.fullRedrawAllInterfaces(): the same marks without walking every component)
 		}
 		if (gameState == 1000) {
 			return;

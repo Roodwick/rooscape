@@ -324,7 +324,7 @@ public final class ScriptRunner {
 			AcademyRuneLite.sceneDrawn(left, top, width, height, viewportZoom, viewportZoom); // academy: the camera, for RuneLite's Perspective
 			MiniMap.renderHeadHints(width, left, height, viewportZoom, viewportZoom, top);
 		} else {
-			if (!RooscapeHiRes.cleared()) SoftwareRaster.fillRect(left, top, width, height, 0); // Rooscape: efficiency (RooscapeHiRes.begin cleared the big picture)
+			if (!RooscapeFrame.clear(left, top, width, height)) if (!RooscapeHiRes.cleared()) SoftwareRaster.fillRect(left, top, width, height, 0); // Rooscape: efficiency (RooscapeHiRes.begin cleared the big picture)
 			SceneGraph.setPlainTile(Camera.renderX, Camera.renderZ, Camera.renderY, Camera.cameraPitch, Camera.cameraYaw, roofVisibility, roofGroupMaxHeight, roofGroupMinX, roofGroupMaxX, roofGroupMaxZ, roofGroupMinZ, Player.plane + 1, roofCycle, PlayerList.self.xFine >> 7, PlayerList.self.yFine >> 7);
 			RooscapeHiRes.end(); // Rooscape: back to the game's frame for what is drawn over the world
 			client.audioLoop();
