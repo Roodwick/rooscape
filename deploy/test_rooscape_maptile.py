@@ -1,7 +1,8 @@
 """Rooscape: the wiki's tile links (a page's "Tile (map)" pins) open the website's live map at that tile
 (https://<domain>/map?tile=x,y,plane), not the orb's page on w<id>.play.<domain>, which the TLS proxy never serves
-there (only PUBLIC_PATHS: the link was a 404, Toddwick 2026-12-13). Four small edits carry it: deploy/config.py
-wiki_args adds MAP_URL (a domain and AI play off), the Dockerfile's wikidb stage passes it to the build, the wiki's
+there (only PUBLIC_PATHS: the link was a 404, Toddwick 2026-12-13). Five small edits carry it: deploy/config.py
+puts MAP_URL (a domain and AI play off) in the services' environment and wiki_args, services.yml passes it to the
+host's wiki build (Rooscape has no registry: 0041 alone missed this), the Dockerfile's wikidb stage passes it on, the wiki's
 render.py writes it into each tile link, and the live map (LiveMap.ts) looks over a ?tile= link's tile. This fails
 when an upstream update rewrites any of them: put the edit back before installing (packages/rooscape-maptile).
 The live map still hides everyone in the Wilderness (RooscapeMapHide, the world's own feed): a tile there shows the
@@ -24,6 +25,15 @@ def test_the_wiki_is_built_with_the_website_map_where_ai_play_is_off(tmp_path):
     assert "MAP_URL" not in config.wiki_args(conf(tmp_path, ONE)), "upstream's own config is unchanged"
     no_domain = "host: rs\naddress: 10.0.0.2\nworlds:\n  express: {id: 6}\ndefaults: {ai_play: false}\n"
     assert "MAP_URL" not in config.wiki_args(conf(tmp_path, no_domain))
+    # the host's own build (no registry, Rooscape's) reads the services' environment through services.yml
+    assert config.services_env(conf(tmp_path, ONE + "defaults: {ai_play: false}\n"))["MAP_URL"] == "https://example.org/map"
+    assert "MAP_URL" not in config.services_env(conf(tmp_path, ONE))
+
+
+def test_services_yml_passes_map_url_to_the_wiki_build():
+    yml = (ROOT / "deploy/docker/services.yml").read_text()
+    build = next(l for l in yml.split("\n  wiki:\n", 1)[1].splitlines() if l.strip().startswith("build:"))
+    assert "target: wiki" in build and 'MAP_URL: "${MAP_URL:-}"' in build, build
 
 
 def test_the_dockerfile_passes_map_url_to_the_wiki_build():
