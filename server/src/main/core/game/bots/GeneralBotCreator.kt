@@ -90,7 +90,6 @@ class GeneralBotCreator {
                 botScript.bot.dialogueInterpreter.close()
             }
 
-            platform.bots.RooscapeReach.watch(botScript.bot) // Rooscape: a script bot walking back and forth gives up its target (RooscapeReach)
             if (!botScript.bot.pulseManager.hasPulseRunning() && botScript.bot.scripts.getActiveScript() == null) {
 
                 if(!botScript.running) return true //has to be separated this way or it double-submits the respawn pulse.

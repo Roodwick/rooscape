@@ -85,7 +85,7 @@ class Crowd(
 
     private fun spot(bot: MinigameBot): Location = bot.memory.getOrPut("crowd:spot") {
         bot.memory["crowd:spotAt"] = bot.now
-        spots().map { it.transform(Random.nextInt(-2, 3), Random.nextInt(-2, 3), 0) }.let { c -> c.firstOrNull { platform.bots.RooscapeReach.open(centre, it, platform.bots.RooscapeReach.STEPS) } ?: c.random() } // Rooscape: a spot one can walk to from the crowd's centre (RooscapeReach), not one inside a building
+        spots().random().transform(Random.nextInt(-2, 3), Random.nextInt(-2, 3), 0)
     } as Location
 
     /** To the bank, a while at the booth, back to a spot, a while there, and again. */
@@ -126,7 +126,7 @@ class Crowd(
         if (Random.nextInt(8) != 0) return false
         val other = others.filter {
             it !== bot && !it.retiring && it.memory["crowd:partner"] == null && it.memory["crowd:leg"] != "banking" &&
-                it.player.location.withinDistance(bot.player.location, 12) && platform.bots.RooscapeReach.open(bot.player, it.player.location) // Rooscape: one it can walk straight to (RooscapeReach)
+                it.player.location.withinDistance(bot.player.location, 12)
         }.randomOrNull() ?: return false
         val until = bot.now + Random.nextInt(15, 40)
         bot.memory["crowd:partner"] = other; bot.memory["crowd:until"] = until; bot.memory["crowd:asked"] = false

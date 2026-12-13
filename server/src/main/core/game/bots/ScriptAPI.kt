@@ -254,7 +254,6 @@ class ScriptAPI(private val bot: Player) {
      */
     fun takeNearestGroundItem(id: Int) : Boolean{
         val item = getNearestGroundItem(id)
-        if (item != null && !platform.bots.RooscapeReach.usable(bot, item)) { platform.bots.RooscapeReach.skip(bot, item); return false } // Rooscape: not an item it cannot walk to (RooscapeReach)
         if(item != null){
             item.interaction?.handle(bot, item.interaction[2])
             return true
@@ -293,7 +292,7 @@ class ScriptAPI(private val bot: Player) {
     private fun findTargets(entity: Entity, radius: Int, name: String? = null): List<Entity>? {
         // academy: the valid ones of all the NPCs near, at most five: it took the first five NPCs and then filtered them, so a
         // dragon killer whose first five neighbours were anything else found no dragon at all
-        val targets: List<Entity> = RegionManager.getLocalNPCs(entity.location, radius).asSequence().filter { checkValidTargets(it, name) && (entity !is Player || platform.bots.RooscapeReach.usable(entity, it)) }.take(5).toList() // Rooscape: only ones it can walk to (RooscapeReach)
+        val targets: List<Entity> = RegionManager.getLocalNPCs(entity.location, radius).filter { checkValidTargets(it, name) }.take(5)
         return if (targets.isEmpty()) null else targets
     }
 

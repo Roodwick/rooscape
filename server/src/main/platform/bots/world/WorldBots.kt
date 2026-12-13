@@ -410,7 +410,7 @@ object WorldBots : PopulationController("world") {
         val limit = p.properties.currentCombatLevel / 2
         return RegionManager.getLocalNPCs(trip.at, trip.radius).filter {
             it.isActive && it.skills.lifepoints > 0 && it.definition.hasAction("attack") && it.definition.combatLevel in 1..limit && !it.inCombat() && !taken(it)
-        }.sortedBy { abs(it.location.x - p.location.x) + abs(it.location.y - p.location.y) }.take(6).firstOrNull { platform.bots.RooscapeReach.usable(p, it) } // Rooscape: one it can walk to (RooscapeReach); was the nearest, a duck in the river
+        }.minByOrNull { abs(it.location.x - p.location.x) + abs(it.location.y - p.location.y) }
     }
 
     private val TASKS = mapOf(Skills.MINING to "mining", Skills.WOODCUTTING to "woodcutting", Skills.FISHING to "fishing")

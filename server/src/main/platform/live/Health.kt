@@ -79,7 +79,6 @@ object Health {
             "heapAfterGcMb" to heap.sumOf { it.collectionUsage?.used ?: 0L } / (1 shl 20),
             "plannerQueue" to platform.agent.nav.Nav.plannerQueue(),
             "planP95Ms" to platform.agent.nav.Nav.planP95(),
-            "botLoops" to platform.bots.RooscapeReach.loops, "botGiveUps" to platform.bots.RooscapeReach.skips, // Rooscape: bots caught walking back and forth (RooscapeReach)
         ) + platform.rl.Seats.metrics() // the bots seated with the seat server
     }
 

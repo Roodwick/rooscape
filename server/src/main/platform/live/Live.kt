@@ -133,7 +133,6 @@ object Live {
         open("/api/player/") { ex -> player(ex) } // the player's own, or the operator's (checked there)
         open("/api/bugreport") { ex -> Access.upload(ex) { BugReports.handle(ex) } } // the player's own client files one (checked there)
         route("/api/chat") { ex -> chat(ex) }
-        route("/api/bots") { ex -> Http.json(ex, game { platform.bots.RooscapeReach.view(Http.query(ex)) }) } // Rooscape: what each bot is doing, operator only (RooscapeReach)
         route("/api/playerpositions") { ex -> Http.json(ex, game { Repository.players.filterNotNull().filter { it.isActive }.map { mapOf("name" to key(it), "actor" to Actor.of(it), "x" to it.location.x, "z" to it.location.y, "level" to it.location.z) } }) }
         route("/api/positions") { ex ->
             val from = Http.query(ex)["since"]?.toLongOrNull() ?: (System.currentTimeMillis() - 60 * 60 * 1000L)
