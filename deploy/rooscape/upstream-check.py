@@ -40,12 +40,13 @@ UPSTREAM = "https://github.com/DJuboor/osrs-academy.git"
 HERE = Path(__file__).resolve().parents[2]
 
 # The guard tests: every suite a change of Rooscape's has a test in. {name: (image, shell command run in the tree)}
+# Every test_rooscape_*.py in deploy/, web/ and wiki/tests/ is run: a new change's test is picked up by its name alone
 PY = "ghcr.io/astral-sh/uv:python3.12-bookworm-slim"
 SUITES = {
     "deploy": (PY, "uv run -q --with pyyaml --with pytest pytest -q -p no:cacheprovider deploy/test_config.py deploy/test_client_files.py"
-                   " deploy/test_rooscape_noai.py deploy/test_rooscape_guards.py"),
-    "web": (PY, "cd web && uv run -q pytest -q -p no:cacheprovider test_serve.py test_rooscape_noai.py"),
-    "wiki": (PY, "cd wiki && uv run -q pytest -q -p no:cacheprovider tests/test_rooscape_noai.py"),
+                   " deploy/test_rooscape_*.py"),
+    "web": (PY, "cd web && uv run -q pytest -q -p no:cacheprovider test_serve.py test_rooscape_*.py"),
+    "wiki": (PY, "cd wiki && uv run -q pytest -q -p no:cacheprovider tests/test_rooscape_*.py"),
     "client": ("maven:3-eclipse-temurin-17", "cd client && mvn -q -B -Dmaven.repo.local=/cache/m2 package"),
     "server": ("maven:3-eclipse-temurin-11", "cd server && MAVEN_OPTS=-Xmx5g mvn -q -B -Dmaven.repo.local=/cache/m2 test"
                                              " -Dtest='Rooscape*Test' -Dsurefire.failIfNoSpecifiedTests=false"),
