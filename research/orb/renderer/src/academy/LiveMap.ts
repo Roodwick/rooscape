@@ -128,7 +128,12 @@ export class LiveMap {
         this.world = Number(params.get("world")) || 0;
         const follow = (params.get("follow") || "").toLowerCase().replace(/ /g, "_");
         if (follow) this.followName = follow;
+        // Rooscape: a wiki tile link (?tile=x,y,plane) opens the map over that tile (RooscapeMapTile)
+        else this.tile = rooscapeTile(params.get("tile"));
     }
+
+    /** Rooscape: the tile a ?tile= link asked for, looked over once the worlds are known. */
+    private tile?: [number, number];
 
     private get renderer(): WebGLMapViewerRenderer {
         return this.mapViewer.renderer as WebGLMapViewerRenderer;
@@ -143,7 +148,7 @@ export class LiveMap {
         const canvas = this.renderer.canvas;
         canvas.addEventListener("pointerdown", this.onPointerDown);
         canvas.addEventListener("pointerup", this.onPointerUp);
-        this.loadWorlds().then(() => this.poll());
+        this.loadWorlds().then(() => (this.tile ? this.rooscapeGoToTile(this.tile) : this.poll()));
         this.timers.push(
             window.setInterval(() => this.poll(), POLL_MS),
             window.setInterval(() => this.loadWorlds(), WORLDS_MS),
@@ -583,6 +588,15 @@ export class LiveMap {
         this.goToPlayer(players[(index + step + players.length) % players.length][0]);
     }
 
+    /** Rooscape: looks over a ?tile= link's tile, and drops the parameter so the address is the map's own again. */
+    private rooscapeGoToTile([x, z]: [number, number]): void {
+        this.tile = undefined;
+        const u = new URL(window.location.href);
+        u.searchParams.delete("tile");
+        window.history.replaceState(null, "", u);
+        this.lookOver(x + 0.5, z + 0.5);
+    }
+
     /** Moves a free camera over a tile, keeping its height and angle. */
     lookOver(x: number, z: number): void {
         this.unfollow();
@@ -708,4 +722,10 @@ function placeOrbit(camera: Camera, x: number, y: number, z: number, distance: n
 
 function clamp(value: number, min: number, max: number): number {
     return Math.min(Math.max(value, min), max);
+}
+
+/** Rooscape: "x,y" or "x,y,plane" (the wiki's tile links) as a tile on the map, else undefined. */
+export function rooscapeTile(value: string | null): [number, number] | undefined {
+    const m = /^(\d{1,5}),(\d{1,5})(?:,[0-3])?$/.exec(value || "");
+    return m ? [Number(m[1]), Number(m[2])] : undefined;
 }

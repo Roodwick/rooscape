@@ -51,12 +51,16 @@ def url(title: str) -> str:
 # where the orb (the agent layer's live page and map) answers: tile links are written into the pages at build time
 ORB_URL = (os.environ.get("ORB_URL") or "http://localhost:7796").rstrip("/")
 DOWNLOADS_URL = (os.environ.get("DOWNLOADS_URL") or ORB_URL + "/api/client/download").rstrip("/") + "/"
+# Rooscape: the website's live map (https://<domain>/map), where a tile link goes when set (deploy/config.py wiki_args):
+# the orb's page is not served on w<id>.play.<domain> (only PUBLIC_PATHS are), so ORB_URL's link was a 404
+MAP_URL = (os.environ.get("MAP_URL") or "").rstrip("/")
 
 
 def tile_link(x: int, y: int, z: int = 0, label: str | None = None) -> str:
     """A coordinate for both readers: the numbers as text, linked to the orb's map at that tile."""
     text = label or f"{x}, {y}, {z}"
-    return (f'<a class="tile" href="{ORB_URL}/#map/tile/{x},{y},{z}" title="Show on map">'
+    href = f"{MAP_URL}?tile={x},{y},{z}" if MAP_URL else f"{ORB_URL}/#map/tile/{x},{y},{z}"  # Rooscape: MAP_URL
+    return (f'<a class="tile" href="{href}" title="Show on map">'
             f'<svg class="pin" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0a6 6 0 0 0-6 6c0 4.5 6 10 6 10s6-5.5 '
             f'6-10a6 6 0 0 0-6-6z"/><circle cx="6" cy="6" r="2.3" fill="#fff"/></svg><code>{html.escape(text)}</code></a>')
 
