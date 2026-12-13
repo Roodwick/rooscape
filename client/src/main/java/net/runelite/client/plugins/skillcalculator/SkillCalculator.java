@@ -149,7 +149,7 @@ class SkillCalculator extends JPanel
 		currentLevel = Experience.getLevelForXp(currentXP);
 
 		// the world's rate, whenever it is new to the calculator (a rate typed in stays until the world's changes)
-		int rate = client.getVarpValue(XP_RATE_VARP);
+		int rate = RooscapeOneX.rate(client.getVarpValue(XP_RATE_VARP)); // Rooscape: 1x only
 		if (rate > 0 && rate != worldRate)
 		{
 			worldRate = rate;
