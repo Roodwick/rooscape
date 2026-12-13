@@ -42,7 +42,7 @@ public interface StretchedModeConfig extends Config
 	@ConfigItem(
 		keyName = "increasedPerformance",
 		name = "Increased performance mode",
-		description = "Uses a fast algorithm when stretching, lowering quality but increasing performance. Standard detail only: in HD the world is always drawn at the screen's full sharpness.",
+		description = "Uses a fast algorithm when stretching (nearest neighbour), lowering quality but increasing performance. Off, the picture is stretched sharp: every pixel crisp, only its edges blended.",
 		position = 3
 	)
 	default boolean increasedPerformance()
