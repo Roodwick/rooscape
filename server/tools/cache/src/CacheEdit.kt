@@ -73,6 +73,7 @@ fun main(args: Array<String>) {
     editSpots(root, dryRun)
     editVarbits(root, dryRun)
     editQuestList(root, dryRun)
+    editRooscapeQuestList(root, dryRun) // Rooscape: 530's holiday scripts no longer paint two quests' rows green (RooscapeQuestList.kt)
     val newObjs = sortedMapOf<Int, ByteArray>()
     val newModels = sortedMapOf<Int, ByteArray>()
     val newSeqs = sortedMapOf<Int, ByteArray>()
