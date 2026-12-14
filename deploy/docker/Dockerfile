@@ -152,6 +152,7 @@ COPY web/rooscape_maphide.py ./
 COPY web/rooscape_reports.py ./
 COPY web/rooscape_twostep.py ./
 COPY web/rooscape_mailcaps.py ./
+COPY web/rooscape_mailstyle.py ./
 COPY web/pages ./pages
 COPY web/static ./static
 COPY web/credits.json web/league.json ./
