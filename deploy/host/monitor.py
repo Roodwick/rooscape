@@ -46,6 +46,21 @@ except Exception:  # run from stdin (just status test), or the file is missing: 
     def rooscape_discord(hook, cfg, subject, text, body):
         return body
 
+try:  # Rooscape: the daily summary is today's recap, at a local time, with its own counts (deploy/rooscape/daily_recap.py)
+    _rs = _ru.spec_from_file_location("daily_recap", Path(__file__).resolve().parent.parent / "rooscape" / "daily_recap.py")
+    _rm = _ru.module_from_spec(_rs)
+    _rs.loader.exec_module(_rm)
+    _recap = _rm.rooscape_recap
+
+    def rooscape_recap(cfg, state, rows, events, told, mode):
+        try:
+            _recap(cfg, state, rows, events, told, mode)
+        except Exception as e:  # the check itself must go on: upstream's own summary at its own hour then
+            print(f"monitor: Rooscape's recap failed ({type(e).__name__}: {e})")
+except Exception:  # run from stdin, or the file is missing: upstream's own daily summary
+    def rooscape_recap(cfg, state, rows, events, told, mode):
+        return None
+
 DEFAULTS = {
     "disk_warn": 80, "disk_alert": 90,      # percent used, of space and of inodes
     "mem_warn": 15, "mem_alert": 7,         # percent of memory still available
@@ -451,6 +466,7 @@ def main() -> int:
         print(table(rows, state, quiet))
         return 0
     told = changes(rows, state, quiet) + [f"restart    {e}" for e in events]
+    rooscape_recap(cfg, state, rows, events, told, o.mode)  # Rooscape: today's recap, when it is due, and what it counts
     outbox = state.pop("unsent", []) + ([f"{stamp}\n" + "\n".join(told)] if told else [])
     worst = max((r["level"] for r in rows), key=RANK.get)
     if outbox:
