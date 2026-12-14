@@ -47,6 +47,24 @@ def test_an_owner_is_checked_from_home_before_anything_else():
     assert "const val ADMINISTRATOR = 2" in home and "WorldPreset.ownerName(account) || key(account) in administrators(now)" in home
 
 
+def test_two_factor_is_asked_at_every_login():
+    """Two-factor for every login (packages/rooscape-twostep; server RooscapeTwoStepTest, client RooscapeTwoStepTest,
+    web/test_rooscape_twostep.py): upstream's files still pass through Rooscape's hooks."""
+    assert "RooscapeTwoStep.signIn(account, body, address)?.let { return Http.json(ex, it.second, it.first) }" in text("server/src/main/platform/accounts/LoginTokens.kt"), \
+        "the client's sign-in no longer asks for the two-factor code before its token"
+    assert "if (!platform.accounts.RooscapeTwoStep.gameLogin(info.username, info.password)) { session.write(AuthResponse.InvalidCredentials); return }" in \
+        text("server/src/main/core/net/event/LoginReadEvent.kt"), "the game port takes a bare password of a login with two-factor on again"
+    assert "RooscapeTwoStep.joinRefusal(account)?.let { return it }" in text("server/src/main/platform/accounts/McpTokens.kt")
+    assert "platform.accounts.RooscapeTwoStep.account(action, b, address) { when (action) {" in text("server/src/main/platform/live/Account.kt")
+    login = text("client/src/main/java/rt4/AcademyLogin.java")
+    for hook in ("RooscapeTwoStep.field(p, user.toString(), pass)", "RooscapeTwoStep.body(AcademyCharacters.map(", "RooscapeTwoStep.password(name, password)",
+                 "RooscapeTwoStep.answered(typed, (String) r[1], m)"):
+        assert hook in login, f"the client's login form lost {hook}"
+    serve = text("web/serve.py")
+    for hook in ("ACTIONS.update(rooscape_twostep.ACTIONS)", "rooscape_twostep.fields(fields, session)", "rooscape_twostep.page(name, body)", "rooscape_twostep.site_js("):
+        assert hook in serve, f"web/serve.py lost {hook}"
+
+
 def test_the_cron_lines_are_installed_on_a_local_host():
     assert 'if [ "$host" != local ] || [ "${ROOSCAPE_NO_CRON:-}" != 1 ]; then' in text("deploy/stack.sh")
 
