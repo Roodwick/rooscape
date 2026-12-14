@@ -52,7 +52,7 @@ def test_the_session_goes_to_the_world_beside_the_password(monkeypatch):
     site.token, site.signup_url = "t", "http://world"
     site.mail = type("M", (), {"on": False})()
     site.accounts = type("L", (), {"allow": lambda self, a: True})()
-    site.deliver = lambda mail: None
+    site.deliver = lambda mail, *who: None
     def fetch(url, headers, body):
         sent.update(url=url, body=json.loads(body))
         return 200, {"ok": True}
