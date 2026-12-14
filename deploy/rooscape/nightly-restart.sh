@@ -11,14 +11,14 @@
 #                      rooscape's crontab runs it at 04:05 too, in case the nightly run never did)
 #
 # The warning is the engine's own system update (platform.live.Update, POST /api/update, the one `just ship` uses):
-# every client shows "System update in", every player reads "Update in 3:00: <line>" in red, no new boss fight,
+# every client shows "System update in" above the chat box (Rooscape: no chat line with it, RooscapeChatLines), no new boss fight,
 # dungeon floor or minigame round starts, a fight or round under way can hold it to five minutes from its start, and at
 # zero everyone is saved and the world stops. 3 minutes, as Toddscape's nightly countdown (03-DECISIONS.md). With no real player online (bots don't count) there is no countdown and the restart is at once.
 # The nightly backup (01:45) is waited for first, up to 30 minutes. The host's check (monitor.py) keeps quiet for the
 # restart, so no Discord alert for it. Nothing here edits upstream's files.
 #
 # From the environment: ROOSCAPE_WORLD (express), ROOSCAPE_DATA (/home/rooscape/osrs-academy), ROOSCAPE_WARN_S (180;
-# the engine takes 10 to 600), ROOSCAPE_WARN_LINE (the line after "Update in 3:00: "), ROOSCAPE_BACKUP_WAIT_S (1800),
+# the engine takes 10 to 600), ROOSCAPE_WARN_LINE (the line the update API takes; players no longer see it), ROOSCAPE_BACKUP_WAIT_S (1800),
 # ROOSCAPE_UP_WAIT_S (600). Log: <data>/nightly-restart.log (each line also on stdout).
 set -uo pipefail
 
