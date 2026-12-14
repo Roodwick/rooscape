@@ -844,7 +844,8 @@ def test_the_sender_speaks_smtp_with_starttls_or_writes_to_the_log(caplog):
             self.calls.append(("login", user, password))
 
         def send_message(self, m):
-            self.calls.append(("send", m["From"], m["To"], m["Subject"], m.get_content_type(), m.get_content()))
+            m = (m, m.get_body(("plain",)))  # Rooscape: the plain text is the first of two parts (rooscape_mailstyle)
+            self.calls.append(("send", m[0]["From"], m[0]["To"], m[0]["Subject"], m[1].get_content_type(), m[1].get_content()))
     mail = serve.Mail({"backend": "ses", "host": "email-smtp.us-east-1.amazonaws.com", "port": 587, "starttls": True, "from": "no-reply@example.org"}, "AKIAUSER", "s3cret", smtp=Smtp)
     # When a mail is sent, Then it is encrypted before the login and is plain text from no-reply@<domain>
     assert mail.on
