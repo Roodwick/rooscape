@@ -85,6 +85,7 @@ import rooscape_noai  # Rooscape: no word of AI play on the site
 import rooscape_maphide  # Rooscape: nobody in the Wilderness on the live map
 import rooscape_reports  # Rooscape: the staff portal's Player reports tab
 import rooscape_twostep  # Rooscape: two-factor on the Account page
+import rooscape_mailcaps  # Rooscape: the mail stays under the service's free allowance
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -488,6 +489,7 @@ class Site:
         self.maps, self.map_named, self.map_lock, self.watching = Cache(MAP_TTL, 500), Cache(MAP_PLAYER_TTL, 2000), threading.Lock(), Limit(300, 60)
         self.replays = Cache(KEPT, REPLAYS_KEPT)  # League replays' gzipped bodies by URL, kept once a world had one
         self.confirm_inbox, self.confirms = Limit(CONFIRMS_PER_ADDRESS, 86400), Limit(CONFIRMS_PER_DAY, 86400)
+        self.mailcaps = rooscape_mailcaps.Caps()  # Rooscape: its own caps on a real sender's mail
 
     def default_world(self) -> int:
         return next((i for i, w in self.worlds.items() if w.get("home")), next(iter(self.worlds), 0))
@@ -820,7 +822,7 @@ class Site:
         if status == 403 and d.get("error") == "forbidden":  # this server's token is not the world's: the operator's to fix
             log.error("signup: the world refused this server's token")
             return 503, {"error": "closed"}
-        self.deliver(d.pop("mail", None))
+        self.deliver(d.pop("mail", None), address)  # Rooscape: counted against the visitor
         return status, d
 
     def account(self, action: str, b: dict, address: str, session: str = "") -> tuple[int, dict]:
@@ -846,7 +848,7 @@ class Site:
         if status == 403 and d.get("error") == "forbidden":  # the world's own refusal of this server's token, not a reason
             log.error("account: the world refused this server's token")
             return 503, {"error": "closed"}
-        self.deliver(d.pop("mail", None))
+        self.deliver(d.pop("mail", None), address)  # Rooscape: counted against the visitor
         return (200, {"ok": True}) if action == "forgot" and status == 200 else (status, d)
 
     def staff(self, action: str, b: dict, address: str, session: str) -> tuple[int, dict]:
@@ -888,7 +890,7 @@ class Site:
         if status == 403 and d.get("error") == "forbidden":
             log.error("staff: the world refused this server's token")
             return 503, {"error": "closed"}
-        self.deliver(d.pop("mail", None))
+        self.deliver(d.pop("mail", None), address, True)  # Rooscape: staff's, from the reserve
         if action == "capacity" and status == 200 and d.get("ok"):
             return self.capacity(b)
         if action == "me" and status == 200:
@@ -921,12 +923,13 @@ class Site:
             return status == 200 or d.get("error") == "code"
         return self.staffed.get(session[:64], ask)
 
-    def deliver(self, mails) -> threading.Thread | None:
+    def deliver(self, mails, address: str = "", staff: bool = False) -> threading.Thread | None:  # Rooscape: who caused it
         """Sends what the world listed ({to, kind, name, token?}) on a thread of its own, so the visitor's answer never
         waits on the mail server (nor shows by its time whether there was mail to send)."""
         todo = [m for m in (mails or [])[:12] if isinstance(m, dict) and m.get("kind") in MAILS and recipient(m.get("to"))]
         if not todo or not self.mail.on:
             return None
+        todo = rooscape_mailcaps.gate(self, todo, address, staff)  # Rooscape: under the service's free allowance
 
         def allow(m: dict) -> bool:  # a confirmation spends the confirmations' share, anything else the rest
             inbox, day = (self.confirm_inbox, self.confirms) if m["kind"] == "confirm" else (self.inbox, self.outgoing)
