@@ -226,6 +226,7 @@ public class MiningPlugin extends Plugin
 		}
 
 		int ticks = before == null ? -1 : Rock.respawnTicks(before, id);
+		ticks = net.runelite.client.plugins.woodcutting.RooscapeRespawn.rock(ticks, client); // Rooscape: the world's respawn for those it counts online, not its least
 		if (ticks > 0)
 		{
 			addRockRespawn(Rock.ROCK, point, dial > 0 ? Math.max(1, Math.round(ticks * 100f / dial)) : ticks);

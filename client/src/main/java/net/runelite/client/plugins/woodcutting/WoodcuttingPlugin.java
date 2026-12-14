@@ -213,6 +213,7 @@ public class WoodcuttingPlugin extends Plugin
 		}
 
 		int ticks = before == null ? -1 : Tree.respawnTicks(before, id);
+		ticks = RooscapeRespawn.tree(ticks, client); // Rooscape: the world's respawn for those it counts online, not its least
 		if (ticks > 0)
 		{
 			int scaled = dial > 0 ? Math.max(1, Math.round(ticks * 100f / dial)) : ticks;
