@@ -218,6 +218,7 @@ object McpTokens {
     /** Links [account] to [owner] (the caller has proved both passwords). Null when done, else why not. */
     fun link(owner: String, account: String, now: Long = System.currentTimeMillis()): String? {
         if (key(owner) == key(account)) return "that is the account itself"
+        RooscapeTwoStep.joinRefusal(account)?.let { return it } // Rooscape: a name with two-factor on joins no login by its password alone
         if (LoginTokens.connect == null) return "this world keeps no tokens"
         links.remove(key(owner))
         if (!Characters.room(owner, Characters.worldsOf(account).size.coerceAtLeast(1))) return "an account holds at most ${Characters.MAX} characters"

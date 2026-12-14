@@ -80,6 +80,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import rooscape_noai  # Rooscape: no word of AI play on the site
 import rooscape_maphide  # Rooscape: nobody in the Wilderness on the live map
 import rooscape_reports  # Rooscape: the staff portal's Player reports tab
+import rooscape_twostep  # Rooscape: two-factor on the Account page
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -128,6 +129,7 @@ ACTIONS = {"login": ("name", "password"), "email": ("name", "password", "email")
            "me": ("name",), "logout": ()}
 # the actions a sign-in's session stands in for the password in (the world's WebSessions); the rest take the password,
 # the recovery email among them: a session alone must not choose where a reset link goes
+ACTIONS.update(rooscape_twostep.ACTIONS)  # Rooscape: two-factor's actions, and the sign-in's code
 SESSION_ACTIONS = {"characters", "create", "me", "logout", "agents", "agent_give", "agent_take"}
 SESSION_COOKIE, NAME_COOKIE, SESSION_AGE = "ra_session", "ra_name", 4 * 3600
 # the mails, by the kind the world names: subject and text ({name} the account, {site} this website)
@@ -810,6 +812,7 @@ class Site:
         fields = {k: str(b.get(k) or "")[:254] for k in ACTIONS[action]}
         if action in SESSION_ACTIONS and session:
             fields["session"] = session[:64]
+        fields = rooscape_twostep.fields(fields, session)  # Rooscape: the sign-in's session beside the password too
         body = json.dumps({**fields, "address": address}).encode()
         try:
             status, d = self.fetch(f"{self.signup_url}/api/account/{action}", {"X-Signup-Token": self.token, "Content-Type": "application/json"}, body)
@@ -1580,6 +1583,7 @@ class Handler(BaseHTTPRequestHandler):
         if not s.ai_play:  # Rooscape: no word of AI play
             body = rooscape_noai.page(name, body)
         body = rooscape_reports.page(name, body)  # Rooscape: the Player reports tab
+        body = rooscape_twostep.page(name, body)  # Rooscape: two-factor on the Account page
         text = (HERE / "pages" / "shell.html").read_text().replace("{{body}}", body)
         text = re.sub(r"\{\{([a-z.]+)\}\}", lambda m: fill.get(m[1], ""), text)
         text = unlinked(text, s.hidden)
@@ -1640,7 +1644,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/static/site.js":  # Rooscape: no word of AI play; the Player reports tab
                 js = (HERE / "static" / "site.js").read_text()
                 js = js if self.site.ai_play else rooscape_noai.site_js(js)
-                return self.send(200, rooscape_reports.site_js(js).encode(), "text/javascript", {"Cache-Control": "max-age=3600"})
+                return self.send(200, rooscape_twostep.site_js(rooscape_reports.site_js(js)).encode(), "text/javascript", {"Cache-Control": "max-age=3600"})
             for prefix, root, age in (("/static/", HERE / "static", 3600), ("/sprite/", self.sprites, 86400), ("/font/", self.fonts, 86400)):
                 if path.startswith(prefix):
                     return self.file(root, path[len(prefix):], age)
