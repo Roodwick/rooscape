@@ -967,7 +967,7 @@ fun emote(entity: Entity, emote: Emotes) {
  * @param message the message to send.
  */
 fun sendMessage(player: Player, message: String) {
-    player.sendMessages(*splitLines(message, 86))
+    player.sendMessages(*RooscapeChatLines.of(message)) // Rooscape: one message, the client wraps it (RooscapeChatLines)
 }
 
 /**
