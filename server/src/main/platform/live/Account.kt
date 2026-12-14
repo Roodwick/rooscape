@@ -321,7 +321,8 @@ object Account {
             val b = Signup.body(ex)
             fun s(key: String) = b[key]?.toString() ?: ""
             val address = Signup.address(b["address"])
-            when (ex.requestURI.path.removePrefix("/api/account/")) {
+            val action = ex.requestURI.path.removePrefix("/api/account/")
+            platform.accounts.RooscapeTwoStep.account(action, b, address) { when (action) { // Rooscape: two-factor on the Account page
                 "login" -> login(s("name"), s("password"), address)
                 "email" -> setEmail(s("name"), s("password"), s("email"), address)
                 "me" -> me(s("name"), s("session"), address)
@@ -342,7 +343,7 @@ object Account {
                 "drop" -> if ((b["world"] as? Number)?.toInt() != Characters.here()) refused("not this world")
                           else dropHere(s("name"))?.let { refused(it) } ?: (200 to mapOf("ok" to true))
                 else -> 404 to mapOf("error" to "not found")
-            }
+            } } // Rooscape: closes RooscapeTwoStep.account
         }
     }
 }

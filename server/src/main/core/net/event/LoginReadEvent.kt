@@ -68,6 +68,8 @@ class LoginReadEvent(session: IoSession?, buffer: ByteBuffer?) : IoReadEvent(ses
                 session.write(authResponse)
                 return
             }
+            // Rooscape: a login with two-factor on enters with a device's token only, staff without it not at all (RooscapeTwoStep)
+            if (!platform.accounts.RooscapeTwoStep.gameLogin(info.username, info.password)) { session.write(AuthResponse.InvalidCredentials); return }
             // academy: a watch leaves the character to whoever plays it: its connection only watches (platform.live.Watch)
             if (info.opcode == platform.live.Watch.LOGIN) {
                 platform.live.Watch.login(session, info, accountInfo)
