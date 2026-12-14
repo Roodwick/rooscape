@@ -36,7 +36,7 @@ type Near = { name: string; rating?: number; wl?: [number, number] | string };
 const VIEWS: [ListView, string][] = [
     ["picks", "Picks"],
     ["brackets", "Brackets"],
-    ["bench", "Bench"],
+    // ["bench", "Bench"], Rooscape: no Bench list (language models' runs; rooscape-nobench)
     ["bot", "Bots"],
 ];
 /** The speeds a replay plays at, as tick rates: the dev world's, Express's, the game's own and a slow one. */
