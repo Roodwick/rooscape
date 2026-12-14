@@ -111,7 +111,7 @@ class HiscoresPanel extends PluginPanel
 		JPanel skills = new JPanel(new GridLayout(0, 3, 2, 2));
 		skills.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		HiscoresProfile.Skill overall = null;
-		for (HiscoresProfile.Skill s : p.skills)
+		for (HiscoresProfile.Skill s : RooscapeSkillOrder.sorted(p.skills)) // Rooscape: the Skills tab's order
 		{
 			if ("Overall".equals(s.skill))
 			{
