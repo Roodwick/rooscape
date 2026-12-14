@@ -79,6 +79,7 @@ import rooscape_maphide  # Rooscape: nobody in the Wilderness on the live map
 import rooscape_reports  # Rooscape: the staff portal's Player reports tab
 import rooscape_twostep  # Rooscape: two-factor on the Account page
 import rooscape_mailcaps  # Rooscape: the mail stays under the service's free allowance
+import rooscape_mailstyle  # Rooscape: the mails look like the site
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -283,6 +284,7 @@ class Mail:
         m = EmailMessage()
         m["From"], m["To"], m["Subject"] = f"Rooscape <{self.sender}>", to, subject
         m.set_content(text)
+        rooscape_mailstyle.dress(m, subject, text)  # Rooscape: an HTML part in the site's look beside the plain text
         with self.smtp(self.host, self.port, timeout=10) as s:
             if self.starttls:
                 s.starttls(context=ssl.create_default_context())
