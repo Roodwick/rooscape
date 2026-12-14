@@ -203,6 +203,9 @@ def restart_field(event: str) -> tuple:
     if m := re.match(r"\S+ (\S+): (.+), for (\d+) checks; restarting the server", event):
         return ("🔁 Game server restarted by the health check", f"The game was {m[2]} for {m[3]} checks in a row, so it was restarted.",
                 f"world.{m[1].rstrip(':')}")
+    if m := re.match(r"\S+ (\S+): the server exited with (\d+) and nothing restarted it; starting it", event):
+        return ("🔁 Game server started again by the health check", f"The game had stopped with an error (code {m[2]}) and stayed down, so it was started again.",
+                f"world.{m[1].rstrip(':')}")
     return ("🔁 Restart", event, "restart")
 
 
@@ -277,6 +280,8 @@ def daily_embed(cfg: dict, subject: str, text: str, site: str) -> dict:
     open_ = [] if parts["open"] == "nothing" else re.findall(r"(\S+) \((warn|alert)\)", parts["open"])
     problems = "\n".join(f"{DOT[lv]} {name_of(k)}" for k, lv in dict.fromkeys(open_)) or "None"
     names = ", ".join(dict.fromkeys(name_of(k) for k, _ in open_))
+    if isinstance(cfg.get("rooscape_recap"), dict):  # today's recap (deploy/rooscape/daily_recap.py)
+        return recap_embed(cfg["rooscape_recap"], level, site, people, worst if ms else None, tick_ms, disk, b, problems, names, open_)
     title = f"☀️ Daily report: {'all good' if level == 'ok' else ('something needs a look' if level == 'warn' else 'something is wrong')}"
     desc = ("Rooscape ran fine over the last day. Nothing to do." if level == "ok" else f"Still not right: {names}.")
     fields = [("👥 Most players online", people, True), ("⏱️ Game speed", speed, True), ("💾 Disk space", disk, True),
@@ -284,6 +289,49 @@ def daily_embed(cfg: dict, subject: str, text: str, site: str) -> dict:
     if level != "ok":
         fields.append(("What to do", todo(level, [k for k, _ in open_])))
     return embed(title, COLOUR.get(level, RED), site, desc, fields, "daily", "Rooscape server check · once a day")
+
+
+def mins(n: int) -> str:
+    return f"{n} min" if n < 90 else f"{n / 60:.1f} h"
+
+
+def recap_embed(x: dict, level: str, site: str, people: str, mean: float | None, tick_ms: float, disk: str, b, problems: str,
+                names: str, open_: list) -> dict:
+    """Today's recap: upstream's digest (people, the busiest minute, disk, backups, what is open now) and what
+    daily_recap.py counted from the last recap to this one."""
+    speed = x.get("speed")
+    slow = (mean is not None and mean >= tick_ms * 0.5) or (speed is not None and speed < 99)
+    bad = (mean is not None and mean >= tick_ms) or (speed is not None and speed < 95)
+    lines = ["No data" if mean is None and speed is None else "Laggy at times" if bad else "A bit slow at times" if slow else "Smooth all day"]
+    if speed is not None:
+        lines.append(f"ran at {speed:.1f}% of full speed")
+    if mean is not None:
+        lines.append(f"busiest minute averaged {mean:.0f} ms a tick")
+    if x.get("worst") is not None:
+        lines.append(f"slowest single tick seen {x['worst']} ms")
+    lines.append(f"(lag starts at {tick_ms:.0f} ms)")
+    planned, unplanned = int(x.get("planned", 0)), int(x.get("unplanned", 0))
+    restarts = (f"{planned} planned" if planned else "None planned") + "\n" + (f"⚠️ {unplanned} unplanned" if unplanned else "None unplanned")
+    dp, du = int(x.get("down_planned", 0)), int(x.get("down_unplanned", 0))
+    offline = "None" if not dp + du else "\n".join(
+        ([f"about {mins(dp)} in planned restarts"] if dp else []) + ([f"⚠️ about {mins(du)} unplanned"] if du else []))
+    made = x.get("backups") or []
+    if b and made and b[1] == b[2] and all(m.get("ok") for m in made):
+        backups = "✅ " + ", ".join(f"made {m['at']} ({m['bytes'] / 1e6:.0f} MB)" for m in made)
+    else:
+        backups = (f"{'✅' if b[1] == b[2] else '❌'} {b[1]} of {b[2]} made") if b else "No data"
+    machine = ", ".join(([f"memory never under {x['mem_low']}% free"] if x.get("mem_low") is not None else [])
+                        + [f"busiest load {x.get('load_peak', 0)}% of the processor"]) + f"\ndisk {disk}"
+    alerts = int(x.get("alerts", 0))
+    title = f"🌙 Today's recap: {'all good' if level == 'ok' else ('something needs a look' if level == 'warn' else 'something is wrong')}"
+    desc = f"**{x.get('day', '')}**: " + ("Rooscape ran fine. Nothing to do." if level == "ok" else f"still not right: {names}.")
+    fields = [("👥 Most players online", people, True), ("⏱️ Game speed", "\n".join(lines), True), ("🔁 Restarts", restarts, True),
+              ("⏳ Time offline", offline, True), ("🖥️ Machine", machine, True), ("🗄️ Backups", backups, True),
+              ("🔔 Alerts sent", "None" if not alerts else str(alerts), True), ("🚨 Problems right now", problems, True)]
+    if level != "ok":
+        fields.append(("What to do", todo(level, [k for k, _ in open_])))
+    return embed(title, COLOUR.get(level, RED), site, desc, fields, "daily",
+                 f"Rooscape server check · covers {x.get('since', '?')} to {x.get('until', '?')} ({x.get('hours', '?')} h)")
 
 
 def test_embed(cfg: dict, subject: str, text: str, site: str) -> dict:
