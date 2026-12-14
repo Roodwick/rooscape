@@ -2927,7 +2927,7 @@ public class SceneGraph {
 						}
 					}
 
-					addLoc(plane, !highmem, plane, highmem, map, locIndex, type, tileX, tileY, orientation);
+					RooscapeSceneEdge.addLoc(plane, !highmem, plane, highmem, map, locIndex, type, tileX, tileY, orientation); // Rooscape: a faulty loc is left out, the map still loads
 				}
 			}
 		}
@@ -3896,7 +3896,7 @@ public class SceneGraph {
 		if (locIndex >= 0) {
 			@Pc(92) boolean savedShowGroundDecor = Preferences.showGroundDecorations;
 			Preferences.showGroundDecorations = true;
-			addLoc(transformedPlane, false, plane, false, PathFinder.collisionMaps[plane], locIndex, locType, x, y, orientation);
+			RooscapeSceneEdge.addLoc(transformedPlane, false, plane, false, PathFinder.collisionMaps[plane], locIndex, locType, x, y, orientation); // Rooscape: a faulty loc is left out, the game goes on
 			Preferences.showGroundDecorations = savedShowGroundDecor;
 		}
 	}

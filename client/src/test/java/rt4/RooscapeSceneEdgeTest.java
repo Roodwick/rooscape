@@ -1,6 +1,7 @@
 package rt4;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.file.Files;
@@ -46,5 +47,46 @@ public class RooscapeSceneEdgeTest {
 				&& loc.contains("sampleY2 = RooscapeSceneEdge.far(this.tileY, effectiveLength, sampleY2); sampleY1 = RooscapeSceneEdge.near(this.tileY, effectiveLength, sampleY1);"));
 		String scene = new String(Files.readAllBytes(Paths.get("src/main/java/rt4/SceneGraph.java")), "UTF-8");
 		assertTrue("the map reader's bounds changed: check RooscapeSceneEdge against them", scene.contains("if (tileX > 0 && tileY > 0 && tileX < 103 && tileY < 103) {"));
+	}
+
+	@Test
+	public void theLastRowOfCornersHasNoTile() {
+		int[][] heights = new int[105][105];
+		assertFalse(RooscapeSceneEdge.outside(heights, 0, 0));
+		assertFalse(RooscapeSceneEdge.outside(heights, 103, 103));
+		assertTrue(RooscapeSceneEdge.outside(heights, 104, 50));
+		assertTrue(RooscapeSceneEdge.outside(heights, 50, 104));
+		assertTrue(RooscapeSceneEdge.outside(heights, -1, 50));
+		// the read that went one too far: fine x 104 tiles and a bit
+		assertEquals(0, Model.interpolateHeight(heights, 104 * 128 + 5, 50 * 128));
+		assertEquals(0, RawModel.interpolateHeight(heights, 50 * 128, 104 * 128 + 5));
+		heights[103][103] = heights[104][103] = heights[103][104] = heights[104][104] = -240;
+		assertEquals(-240, Model.interpolateHeight(heights, 103 * 128 + 64, 103 * 128 + 64));
+	}
+
+	@Test
+	public void aLocThatFailsIsLeftOutAndTheLoadGoesOn() {
+		// no scene is set up here, so the loader fails on its first read: it must not reach the caller
+		int before = RooscapeSceneEdge.skipped;
+		RooscapeSceneEdge.addLoc(0, true, 0, false, null, 1, 10, 500, 500, 0);
+		assertEquals(before + 1, RooscapeSceneEdge.skipped);
+	}
+
+	@Test
+	public void everyMapLoaderGoesThroughTheNet() throws Exception {
+		String scene = new String(Files.readAllBytes(Paths.get("src/main/java/rt4/SceneGraph.java")), "UTF-8");
+		String login = new String(Files.readAllBytes(Paths.get("src/main/java/rt4/LoginManager.java")), "UTF-8");
+		assertTrue(scene.contains("RooscapeSceneEdge.addLoc(plane, !highmem, plane, highmem, map, locIndex, type, tileX, tileY, orientation);"));
+		assertTrue(scene.contains("RooscapeSceneEdge.addLoc(transformedPlane, false, plane, false, PathFinder.collisionMaps[plane], locIndex, locType, x, y, orientation);"));
+		assertTrue(login.contains("RooscapeSceneEdge.addLoc(destLevel, !underwater, destLevel, underwater, collisionMap, locId, locShape, destX, destY, locRotation + chunkRotation & 0x3);"));
+		// no loader calls the ten-argument addLoc directly any more (a new one upstream must be routed here too)
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<!RooscapeSceneEdge\\.)(?<!static void )\\baddLoc\\(([^;{]*);").matcher(scene + login);
+		while (m.find()) {
+			assertTrue("an addLoc call outside the net: " + m.group(), m.group(1).split(",").length != 10);
+		}
+		String model = new String(Files.readAllBytes(Paths.get("src/main/java/rt4/Model.java")), "UTF-8");
+		String raw = new String(Files.readAllBytes(Paths.get("src/main/java/rt4/RawModel.java")), "UTF-8");
+		assertTrue(model.contains("if (RooscapeSceneEdge.outside(heightMap, tileX, tileY)) {"));
+		assertTrue(raw.contains("if (RooscapeSceneEdge.outside(heightmap, tileX, tileZ)) {"));
 	}
 }
