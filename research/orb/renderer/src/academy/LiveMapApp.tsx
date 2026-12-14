@@ -396,7 +396,7 @@ function listAsked(): { view: ListView; bot: string } | undefined {
     const bot = q.get("bot")?.trim();
     if (bot) return { view: "bot", bot };
     const view = q.get("replays");
-    return view === "picks" || view === "brackets" || view === "bench" ? { view, bot: "" } : undefined;
+    return view === "picks" || view === "brackets" ? { view, bot: "" } : undefined; // Rooscape: no Bench list (rooscape-nobench)
 }
 
 /** The dock: its tabs (the link home; Live; Panels while following someone; Replays on a world that keeps replays or while
