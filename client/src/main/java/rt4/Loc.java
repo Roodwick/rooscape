@@ -324,6 +324,9 @@ public final class Loc extends Entity {
 		@Pc(185) int sampleX1 = (effectiveWidth >> 1) + this.tileX;
 		@Pc(192) int sampleY1 = (effectiveLength >> 1) + this.tileY;
 		@Pc(201) int sampleY2 = (effectiveLength + 1 >> 1) + this.tileY;
+		// Rooscape: at the scene's edge as scenery that stands still (RooscapeSceneEdge)
+		sampleX2 = RooscapeSceneEdge.far(this.tileX, effectiveWidth, sampleX2); sampleX1 = RooscapeSceneEdge.near(this.tileX, effectiveWidth, sampleX1);
+		sampleY2 = RooscapeSceneEdge.far(this.tileY, effectiveLength, sampleY2); sampleY1 = RooscapeSceneEdge.near(this.tileY, effectiveLength, sampleY1);
 		this.advanceAnimation(sampleY1 * 128, sampleX1 * 128);
 		@Pc(256) boolean needsShadowUpdate = !isUnderwater && locType.castshadow && (locType.id != this.lastLocTypeId || (this.seqFrame != this.lastSeqFrame || this.seq != null && (this.seq.updateShadows || SeqType.applyTweening) && this.seqFrame != this.seqNextFrame) && Preferences.sceneryShadowsType >= 2);
 		if (updateShadow && !needsShadowUpdate) {
