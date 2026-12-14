@@ -41,6 +41,10 @@ def test_an_owner_is_checked_from_home_before_anything_else():
     assert re.search(r"fun mayTry\(account: String, address: String\): Boolean \{\s*\n\s*if \(!ownerMayTryFrom\(account, address\)\) return false", guard), \
         "LoginGuard.mayTry no longer starts with the owner_networks check"
     assert 'getList<String>("world.owner_networks")' in guard and "fun ownerMayTryFrom(" in guard
+    # administrators too, moderators not (RooscapeHomeOnly; server test RooscapeHomeOnlyTest)
+    assert "if (nets.isEmpty() || !RooscapeHomeOnly.bound(account)) return true" in guard
+    home = text("server/src/main/platform/accounts/RooscapeHomeOnly.kt")
+    assert "const val ADMINISTRATOR = 2" in home and "WorldPreset.ownerName(account) || key(account) in administrators(now)" in home
 
 
 def test_the_cron_lines_are_installed_on_a_local_host():
