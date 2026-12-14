@@ -901,6 +901,7 @@ public final class AcademyLogin {
 		Font font = Fonts.b12Full;
 		title("Enter your username & password.", 50);
 		String u = "Username: " + user, p = "Password: " + stars(pass.length());
+		p = RooscapeTwoStep.field(p, user.toString(), pass); // Rooscape: the code's line while a login's two-factor code is asked
 		font.renderLeft(text(u), ox + FIELD_X, y(USER_Y), WHITE, 0);
 		font.renderLeft(text(p), ox + FIELD_X, y(PASS_Y), WHITE, 0);
 		caret(font, ox + FIELD_X + width(field == 0 ? u : p, font), y(field == 0 ? USER_Y : PASS_Y));
@@ -1425,8 +1426,8 @@ public final class AcademyLogin {
 		status = "Logging in...";
 		Thread t = new Thread(() -> {
 			Map<?, ?> m = AcademyCharacters.post(GlobalJsonConfig.agentUrl() + "/api/login-token/password",
-				AcademyCharacters.map("player", AcademyAccounts.key(name), "password", password, "device", System.getProperty("os.name", "")));
-			signedIn = new Object[]{name, password, remember, m};
+				RooscapeTwoStep.body(AcademyCharacters.map("player", AcademyAccounts.key(name), "password", password, "device", System.getProperty("os.name", "")), name, password)); // Rooscape: its two-factor code
+			signedIn = new Object[]{name, RooscapeTwoStep.password(name, password), remember, m}; // Rooscape: the password, not the code typed in its place
 		}, "sign-in");
 		t.setDaemon(true);
 		t.start();
@@ -1451,6 +1452,7 @@ public final class AcademyLogin {
 		signingIn = false;
 		String typed = (String) r[0];
 		Map<?, ?> m = (Map<?, ?>) r[3];
+		RooscapeTwoStep.answered(typed, (String) r[1], m); // Rooscape: a login with two-factor on is asked for its code
 		// a refusal with a "kind" is the world's word (wrong password, disabled, wait); anything else, or no sign-in on
 		// this world at all, and the password is the game login, as before
 		if (m == null || (m.get("token") == null && m.get("kind") == null)) {

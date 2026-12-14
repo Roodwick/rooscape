@@ -125,6 +125,7 @@ object LoginTokens {
             return when (answer) {
                 core.auth.AuthResponse.Success, core.auth.AuthResponse.AlreadyOnline -> {
                     LoginGuard.succeeded(account, address)
+                    RooscapeTwoStep.signIn(account, body, address)?.let { return Http.json(ex, it.second, it.first) } // Rooscape: its two-factor code before its token
                     val token = try { issue(account, body["device"]?.toString() ?: "") } catch (e: Exception) { null }
                     // no token store here: no "kind", so the client logs in with the password the old way
                     if (token == null) Http.json(ex, mapOf("error" to "this world keeps no login tokens"), 503)
