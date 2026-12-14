@@ -26,7 +26,7 @@ def run(tmp_path: Path, countdown: int, *, backup_running: bool = False, mode: s
     (data / "express/data/academy/update.token").write_text("tok\n")
     calls = tmp_path / "calls"
     fake(bin_dir, "docker", f'echo "docker $*" >> "{calls}"\n'
-         'case "$*" in *State.Running*) echo "${FAKE_RUNNING:-false}" ;; inspect*) echo AGENT_HTTP_PORT=7796 ;; ps*) echo abc ;; esac\nexit 0\n')
+         'case "$*" in image*) [ -z "${FAKE_NO_IMAGE:-}" ]; exit $? ;; *State.Running*) echo "${FAKE_RUNNING:-false}" ;; inspect*) echo AGENT_HTTP_PORT=7796 ;; ps*) echo abc ;; esac\nexit 0\n')
     answer = json.dumps({"players": 1 if countdown else 0, "countdown": countdown})
     fake(bin_dir, "curl", f'echo "curl $*" >> "{calls}"\n'
          'case "$*" in *api/update*-X*POST*|*-X*POST*api/update*) cat >/dev/null; echo \'' + answer + '\' ;;\n'
@@ -34,6 +34,7 @@ def run(tmp_path: Path, countdown: int, *, backup_running: bool = False, mode: s
          f'  *api/world*) n=$(cat "{tmp_path}/tick" 2>/dev/null || echo 0); echo $((n+1)) > "{tmp_path}/tick"; echo "{{\\"tick\\":$n}}" ;;\nesac\n')
     fake(bin_dir, "pgrep", "exit 0\n" if backup_running else "exit 1\n")
     fake(bin_dir, "sleep", "exit 0\n")
+    fake(bin_dir, "git", 'echo "${FAKE_HEAD:-54db2a8cb}"\n')
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "ROOSCAPE_DATA": str(data),
            "ROOSCAPE_BACKUP_WAIT_S": "30", **(env_extra or {})}
     r = subprocess.run(["bash", str(SCRIPT), mode], env=env, capture_output=True, text=True, timeout=60)
@@ -126,3 +127,46 @@ def test_after_a_good_start_the_alerts_stay_quiet_a_while_and_a_running_world_is
     log = with_monitor(d)
     r, calls = run(d, 0, mode="start", env_extra={"FAKE_RUNNING": "true"})
     assert r.returncode == 0 and not log.exists() and "docker start" not in calls
+
+
+def waiting(tmp_path: Path, marker: str = "54db2a8cb", stack_ok: bool = True, **env):
+    # Rooscape: a build waiting for the night (<data>/nightly-up) and a fake source with a stack.sh that records its call
+    src = tmp_path / "src"
+    (src / "deploy").mkdir(parents=True)
+    fake(src / "deploy", "stack.sh", f'echo "stack $* in $(pwd) home=$HOME" >> "{tmp_path}/calls"\n' + ("exit 0\n" if stack_ok else "exit 3\n"))
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/nightly-up").write_text(marker + "\n")
+    r, calls = run(tmp_path, 0, mode="start", env_extra={"ROOSCAPE_SRC": str(src), **env})
+    return r, calls, src
+
+
+def test_start_brings_the_world_up_on_a_build_waiting_for_the_night(tmp_path):
+    r, calls, src = waiting(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"stack up express in {src}" in calls and "docker start" not in calls
+    assert "docker image inspect academy:54db2a8cb" in calls
+    assert "on academy:54db2a8cb" in r.stdout and "up and ticking" in r.stdout
+    assert not (tmp_path / "data/nightly-up").exists()  # taken once
+
+
+def test_a_waiting_build_that_is_not_the_checked_out_commit_is_not_taken(tmp_path):
+    r, calls, _ = waiting(tmp_path, marker="b9b93386f")
+    assert r.returncode == 0 and "stack up" not in calls and "docker start academy-express-server-1" in calls
+    assert "not taken" in r.stdout and not (tmp_path / "data/nightly-up").exists()
+
+
+def test_a_waiting_build_without_its_image_is_not_built_at_night(tmp_path):
+    r, calls, _ = waiting(tmp_path, FAKE_NO_IMAGE="1")
+    assert r.returncode == 0 and "stack up" not in calls and "docker start academy-express-server-1" in calls
+    assert "has no image" in r.stdout
+
+
+def test_if_the_up_fails_the_old_server_is_started(tmp_path):
+    r, calls, _ = waiting(tmp_path, stack_ok=False)
+    assert "stack up express" in calls and "docker start academy-express-server-1" in calls
+    assert "failed" in r.stdout
+
+
+def test_a_running_world_leaves_a_waiting_build_for_the_next_stop(tmp_path):
+    r, calls, _ = waiting(tmp_path, FAKE_RUNNING="true")
+    assert r.returncode == 0 and "stack up" not in calls and (tmp_path / "data/nightly-up").exists()
