@@ -139,6 +139,7 @@ COPY web/serve.py web/qr.py ./
 COPY web/rooscape_noai.py ./
 COPY web/rooscape_maphide.py ./
 COPY web/rooscape_reports.py ./
+COPY web/rooscape_mailcaps.py ./
 COPY web/pages ./pages
 COPY web/static ./static
 COPY web/credits.json web/league.json ./
