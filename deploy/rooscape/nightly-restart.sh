@@ -9,6 +9,11 @@
 #   start              start a server `stop` left stopped, wait until it ticks again (a running one: nothing done, its
 #                      alerts' silence left as it is;
 #                      rooscape's crontab runs it at 04:05 too, in case the nightly run never did)
+#                      Rooscape: with a build waiting for the night (<data>/nightly-up holds the commit, written after
+#                      `deploy/stack.sh build`), start brings the world up on it (`deploy/stack.sh up <world>`) instead,
+#                      so an install goes live with the nightly restart and no restart of its own. Only when that file's
+#                      commit is the source's checked-out one and its image academy:<sha> is built (nothing is built at
+#                      night); otherwise, or if the up fails, the old server is started as before. Output: <data>/nightly-up.log.
 #
 # The warning is the engine's own system update (platform.live.Update, POST /api/update, the one `just ship` uses):
 # every client shows "System update in" above the chat box (Rooscape: no chat line with it, RooscapeChatLines), no new boss fight,
@@ -68,9 +73,28 @@ wait_up() {
   say "the world was not ticking after ${max}s: health.sh (every 5 minutes) takes over"; return 1
 }
 
+# Rooscape: a build waiting for the night (see start above); true once the world was brought up on it
+take_waiting_build() {
+  local f=$data/nightly-up want src head
+  [ -f "$f" ] || return 1
+  want=$(tr -dc '0-9a-f' < "$f")
+  rm -f "$f"
+  src=${ROOSCAPE_SRC:-$(cd "$(dirname "$0")/../.." && pwd)}
+  head=$(git -C "$src" rev-parse --short HEAD 2>/dev/null)
+  if [ -z "$want" ] || [ "$want" != "$head" ]; then say "waiting build ${want:-?} is not the source's commit ${head:-?}: not taken"; return 1; fi
+  docker image inspect "academy:$head" >/dev/null 2>&1 || { say "waiting build $head has no image academy:$head: not taken"; return 1; }
+  say "bringing the world up on the waiting build $head"
+  local home; home=$(getent passwd "$(id -un)" | cut -d: -f6)   # the nightly run's start unit may set no HOME or PATH
+  if (cd "$src" && export HOME=${home:-${HOME:-/tmp}} && export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH" \
+      && deploy/stack.sh up "$world") >> "$data/nightly-up.log" 2>&1; then
+    say "the world is on academy:$head"; return 0
+  fi
+  say "deploy/stack.sh up $world failed (nightly-up.log): starting the server as it was"; return 1
+}
+
 if [ "$mode" = start ]; then
   [ "$(docker inspect -f '{{.State.Running}}' "$server" 2>/dev/null)" != true ] || exit 0   # running: nothing to do
-  docker start "$server" >/dev/null && say "server started"
+  take_waiting_build || { docker start "$server" >/dev/null && say "server started"; }
   if wait_up; then settle; exit 0; fi
   loud; exit 1
 fi
