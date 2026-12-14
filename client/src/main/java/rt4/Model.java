@@ -18,7 +18,7 @@ public abstract class Model extends Entity {
 	public static int interpolateHeight(@OriginalArg(0) int[][] heightMap, @OriginalArg(1) int xFine, @OriginalArg(2) int yFine) {
 		@Pc(3) int tileX = xFine >> 7;
 		@Pc(7) int tileY = yFine >> 7;
-		if (tileX < 0 || tileY < 0 || tileX >= heightMap.length || tileY >= heightMap[0].length) {
+		if (RooscapeSceneEdge.outside(heightMap, tileX, tileY)) { // Rooscape: the last corner has no next one (was tileX >= length: one too far)
 			return 0;
 		}
 		@Pc(27) int xFrac = xFine & 0x7F;

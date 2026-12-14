@@ -1263,7 +1263,7 @@ public class LoginManager {
 								collisionMap = collisionMaps[collisionLevel];
 							}
 						}
-						SceneGraph.addLoc(destLevel, !underwater, destLevel, underwater, collisionMap, locId, locShape, destX, destY, locRotation + chunkRotation & 0x3);
+						RooscapeSceneEdge.addLoc(destLevel, !underwater, destLevel, underwater, collisionMap, locId, locShape, destX, destY, locRotation + chunkRotation & 0x3); // Rooscape: a faulty loc is left out, the map still loads
 					}
 				}
 			}
