@@ -84,7 +84,7 @@ object LoginGuard {
 
     /** Whether a check of [account] from [address] may be made now; if so it is counted. */
     fun mayTry(account: String, address: String): Boolean {
-        if (!ownerMayTryFrom(account, address)) return false // Rooscape: an owner only from world.owner_networks
+        if (!ownerMayTryFrom(account, address)) return false // Rooscape: an owner or administrator only from world.owner_networks
         val a = key(account)
         val at = net(address)
         return if (at in known[a].orEmpty()) {
@@ -93,14 +93,14 @@ object LoginGuard {
     }
 
     /**
-     * Rooscape (local change, not upstream): an owner's account (world.owners, or one granted at the staff portal) is
-     * checked only from the IPv4 networks in world.owner_networks ("192.168.20.0/26", "127.0.0.0/8"); from anywhere else
+     * Rooscape (local change, not upstream): an owner's account (world.owners, or one granted at the staff portal) and
+     * an administrator's (its rights, [RooscapeHomeOnly]; a moderator's is not) are checked only from the IPv4 networks in world.owner_networks ("192.168.20.0/26", "127.0.0.0/8"); from anywhere else
      * [mayTry] refuses it before its password is read, so the game, the website's Account page, remembered devices and
      * the sign-in pages all turn it away. An empty or missing list allows every address, as upstream does.
      */
     fun ownerMayTryFrom(account: String, address: String): Boolean {
         val nets = core.game.system.config.ServerConfigParser.tomlData?.getList<String>("world.owner_networks").orEmpty()
-        if (nets.isEmpty() || !platform.live.WorldPreset.ownerName(account)) return true
+        if (nets.isEmpty() || !RooscapeHomeOnly.bound(account)) return true
         val ip = V4.find(address.substringBefore('/'))?.value?.let { v4(it) } ?: return false
         return nets.any { n ->
             val base = v4(n.trim().substringBefore('/')) ?: return@any false
