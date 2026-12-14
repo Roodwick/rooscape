@@ -122,9 +122,7 @@ object Update {
     fun countdown(seconds: Int, message: String?): Int {
         if (SystemManager.isUpdating()) return remaining() // one ship at a time: the timer already runs
         if (realPlayers() == 0) return 0
-        for (p in Repository.players) if (p != null && p.isActive) {
-            sendMessage(p, "<col=ff0000>Update in ${clock(seconds)}${if (message != null) ": $message" else "."}</col>")
-        }
+        // Rooscape: no "Update in" chat line; every client's "System update in" timer says it (RooscapeChatLines)
         SystemManager.getUpdater().setCountdown((seconds * 1000L / ServerConstants.TICK_MS).toInt())
         SystemManager.flag(SystemState.UPDATING)
         // the update ends in the game's termination (everyone saved, the process left up for the ship's restart onto the

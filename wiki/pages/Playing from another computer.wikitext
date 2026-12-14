@@ -22,7 +22,7 @@ At the login screen, click '''New User'''. Type a name, a password (5 to 20 lett
 == Keeping up to date ==
 The game updates itself: there is nothing to close or reopen. On the login screen a new version downloads (the screen says "Updating" with its progress), the game restarts itself in the same place and the login screen is back a few seconds later. While you play it never interrupts: a chat line says an update is ready, and it starts when you log out. A ''What's new'' message lists the changes. If the world needs the new version, the game updates as soon as the world has restarted and, with '''Remember me''' ticked, logs you back in by itself.
 
-When the world itself updates while you play, the game's update timer counts down two minutes and a chat line says what is coming ("Update in 2:00: ..."). Your character is saved when it reaches zero; the world restarts, and you log in again a moment later.
+When the world itself updates while you play, the game's update timer ("System update in") counts down above the chat box. Your character is saved when it reaches zero; the world restarts, and you log in again a moment later.
 
 == Something wrong? ==
 Press F12 in the game to send a bug report (see [[Game client]]). If the game cannot connect at all, check your connection, and on a private world that Tailscale is on.
