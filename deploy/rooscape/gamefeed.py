@@ -16,7 +16,9 @@ time it happened in the footer:
   - experience in a skill: 25, 50, 75, 100, 150 and 200 million; over all skills: TOTAL_XP;
   - a quest finished, with the quest points it brings the player to; the last quest says so once more;
   - a death, with who or what killed; a safe one (a minigame's, nothing lost) is not told;
-  - a drop or hand-out of an item on the lists in deploy/rooscape/gamefeed/drops.txt.
+  - a drop or hand-out of an item on the lists in deploy/rooscape/gamefeed/drops.txt, with where it came from (the
+    NPC, else the collection log's category: a Barrows chest, a clue casket, a minigame) and the chance of it where
+    the world could work one out (an NPC's table, the rare drop table, a Barrows piece, a clue casket's reward).
 
 Run on toddserver as rooscape from its crontab every minute (one at a time: flock):
 
@@ -138,6 +140,45 @@ def tier_of(name: str, drops: list[tuple[str, str]]) -> str:
     return next((t for t, pat in drops if fnmatch.fnmatchcase(n, pat)), "")
 
 
+# where a hand-out came from, by the collection log's category that lists the item (the world's `sources`)
+SOURCES = {"Barrows Chests": "From a Barrows chest.", "Easy Treasure Trails": "From an easy clue casket.",
+           "Medium Treasure Trails": "From a medium clue casket.", "Hard Treasure Trails": "From a hard clue casket.",
+           "Shared Treasure Trail Rewards": "From a clue casket.", "The Fight Caves": "For defeating TzTok-Jad in the Fight Caves.",
+           "Warriors' Guild": "From the cyclopes of the Warriors' Guild.", "Pyramid Plunder": "Found in Pyramid Plunder.",
+           "Barbarian Assault": "A Barbarian Assault reward.", "Castle Wars": "A Castle Wars reward.", "Fist of Guthix": "A Fist of Guthix reward.",
+           "Magic Training Arena": "A Magic Training Arena reward.", "Pest Control": "A Pest Control reward.",
+           "Stealing Creation": "A Stealing Creation reward.", "Skilling": "A skilling reward.", "Holiday": "A holiday item."}
+QUIET_SOURCES = ("Slayer",)  # a category that is no place
+
+
+def source(ev: dict) -> str:
+    """Where a drop came from, as a sentence: the NPC that dropped it, else the collection log's category."""
+    if ev.get("from"):
+        return f"Dropped by **{plain(ev.get('from'))}**."
+    names = [str(n) for n in ev.get("sources") or [] if isinstance(n, str) and n not in QUIET_SOURCES] if isinstance(ev.get("sources"), list) else []
+    if not names:
+        return ""
+    return SOURCES.get(names[0]) or f"From **{plain(names[0])}**."
+
+
+def chance(ev: dict) -> str:
+    """The drop's chance as the world worked it out ("1 in 512"), in a sentence; "" when it gave none."""
+    try:
+        odds = float(ev.get("odds"))  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return ""
+    if not 1.5 <= odds < 1e9:
+        return ""
+    n = f"{odds:,.0f}" if odds >= 20 else f"{odds:.1f}".rstrip("0").rstrip(".")
+    per = ev.get("per")
+    if per == "chest":
+        b = num(ev.get("brothers"))
+        return f"Chance: 1 in {n} per chest for this piece" + (f" ({b} of 6 brothers killed)." if b else ".")
+    if per == "casket":
+        return f"Chance: 1 in {n} per casket."
+    return f"Drop chance: 1 in {n}."
+
+
 def at(ev: dict) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(num(ev.get("t")) / 1000))
 
@@ -213,9 +254,8 @@ def cards(ev: dict, site: str, drops: list[tuple[str, str]]) -> list[dict]:
         if tier in POST_TIERS and num(ev.get("item")) > 0:
             n = num(ev.get("amount"))
             what = (f"{n:,} x " if n > 1 else "") + plain(item)
-            text = f"Dropped by **{plain(ev.get('from'))}**." if ev.get("from") else ""
-            if ev.get("first") is True:
-                text = (text + "\n" if text else "") + "New in their collection log."
+            lines = [source(ev), chance(ev), "New in their collection log." if ev.get("first") is True else ""]
+            text = "\n".join(l for l in lines if l)
             out.append(card(ev, site, f"{'⭐ ' if tier == 'jackpot' else ''}{name} received {what}",
                             embeds.GOLD if tier == "jackpot" else embeds.ORANGE, f"item/{num(ev.get('item'))}", text))
     return out
@@ -402,12 +442,18 @@ def once(data: Path, world: str, site: str, checked: dict, now: float | None = N
 
 SAMPLES = [
     {"kind": "level", "player": "toddwick", "skill": "Woodcutting", "from": 49, "level": 50, "total": 734, "totalFrom": 733, "combat": 61},
-    {"kind": "level", "player": "toddwick", "skill": "Runecrafting", "from": 98, "level": 99, "total": 1800, "totalFrom": 1799, "combat": 110},
-    {"kind": "xp", "player": "toddwick", "skill": "Fishing", "from": 24_999_000, "xp": 25_000_400},
     {"kind": "quest", "player": "toddwick", "quest": "Dragon Slayer", "points": 2, "qp": 34, "qpMax": 300, "done": 21, "quests": 150, "all": False},
     {"kind": "death", "player": "toddwick", "by": {"kind": "npc", "name": "Hill Giant", "combat": 28}, "safe": False, "combat": 61, "total": 734},
-    {"kind": "drop", "player": "toddwick", "item": 4151, "name": "Abyssal whip", "amount": 1, "from": "Abyssal demon"},
-    {"kind": "drop", "player": "toddwick", "item": 4101, "name": "Mystic robe top", "amount": 1, "from": "Gargoyle"},
+    {"kind": "drop", "player": "toddwick", "item": 4151, "name": "Abyssal whip", "amount": 1, "from": "Abyssal demon", "odds": 512.0, "per": "kill"},
+    {"kind": "drop", "player": "toddwick", "item": 1249, "name": "Dragon spear", "amount": 1, "from": "Bloodveld", "odds": 16384.0, "per": "kill"},
+    {"kind": "drop", "player": "toddwick", "item": 4716, "name": "Dharok's helm", "amount": 1, "from": None, "first": True,
+     "sources": ["Barrows Chests"], "odds": 350.2, "per": "chest", "brothers": 6},
+    {"kind": "drop", "player": "toddwick", "item": 2581, "name": "Robin hood hat", "amount": 1, "from": None, "first": True,
+     "sources": ["Hard Treasure Trails"], "odds": 180.0, "per": "casket"},
+    {"kind": "drop", "player": "toddwick", "item": 6570, "name": "Fire cape", "amount": 1, "from": None, "first": True, "sources": ["The Fight Caves"]},
+    {"kind": "drop", "player": "toddwick", "item": 8839, "name": "Void knight top", "amount": 1, "from": None, "first": False, "sources": ["Pest Control"]},
+    {"kind": "drop", "player": "toddwick", "item": 15701, "name": "Tanzanite fang", "amount": 1, "from": "Zulrah", "first": True,
+     "sources": ["Zulrah"], "odds": 985.0, "per": "kill"},
 ]
 
 
