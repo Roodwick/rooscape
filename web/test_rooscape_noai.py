@@ -23,9 +23,9 @@ def test_every_edit_still_finds_its_text_once():
 
 def test_no_page_mentions_ai_play(base):  # noqa: F811
     site = serve.Handler.site
-    site.ai_play, site.hidden = False, ("/ai", "/connect", "/ladder", "/league", "/research", "/iphone")
+    site.ai_play, site.hidden = False, ("/ai", "/connect", "/ladder", "/league", "/bench", "/research", "/rl", "/iphone")
     try:
-        for path in ("/connect", "/league", "/static/bot.py"):
+        for path in ("/connect", "/league", "/bench", "/rl", "/static/bot.py"):
             assert ask(base + path)[0] == 404, path
         for path in serve.PAGES:
             if any(path == h or path.startswith(h + "/") for h in site.hidden):

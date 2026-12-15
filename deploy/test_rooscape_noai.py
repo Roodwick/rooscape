@@ -18,5 +18,5 @@ def test_ai_play_off_takes_its_routes_out_of_the_proxy_and_its_pages_off_the_sit
     site = config.caddyfile(off)
     assert "@public path " + config.public_paths(off) in site
     web = config.web_config(off)
-    assert web["ai_play"] is False and web["hide"] == ["/research", "/ai", "/connect", "/ladder", "/league"]
+    assert web["ai_play"] is False and web["hide"] == ["/research", "/ai", "/connect", "/ladder", "/league", "/bench"]
     assert "ai_play = false" in config.render(off, "express")

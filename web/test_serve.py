@@ -1315,13 +1315,15 @@ def test_the_open_ladder_calls_the_house_baseline_and_our_release_and_a_bench_bo
 
 def test_rooscape_hidden_pages_answer_404_and_leave_every_page(base):
     # Rooscape: config.yaml web.hide takes pages away: they and what is under them answer 404, and no page links them
-    serve.Handler.site.hidden = ("/connect", "/research")
+    # a page upstream renamed stays hidden under its old name (/research is /rl, /league is /bench since 2026-12-15)
+    assert serve.Site({**CONFIG, "hide": ["/connect", "/research", "/league"]}, fetch=World({})).hidden == ("/connect", "/research", "/league", "/rl", "/bench")
+    serve.Handler.site.hidden = ("/connect", "/research", "/rl")
     try:
-        for path in ("/connect", "/connect/", "/research", "/research/view/SHA256SUMS"):
+        for path in ("/connect", "/connect/", "/research", "/research/view/SHA256SUMS", "/rl"):
             assert ask(base + path)[0] == 404, path
         for path in ("/", "/download", "/worlds"):
             page = ask(base + path)[2].decode()
-            assert 'href="/connect"' not in page and 'href="/research"' not in page and "Connect your AI" not in page, path
+            assert 'href="/connect"' not in page and 'href="/research"' not in page and 'href="/rl"' not in page and "Connect your AI" not in page, path
         assert ask(base + "/")[0] == 200
     finally:
         serve.Handler.site.hidden = ()
