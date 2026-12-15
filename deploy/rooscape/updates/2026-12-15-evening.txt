@@ -1,0 +1,9 @@
+# Rooscape: what players may notice after the second update of 2026-12-15. One line a change; # lines are not posted.
+# Posted to Discord's #updates by deploy/rooscape/updates-post.py, only after Toddwick approved the list.
+icon: stats
+Skills tab: hover a skill to see XP an hour and time to the next level
+King Black Dragon lever: Pull goes straight in, Private opens your own lair
+Shooting stars: no more bot miners, the stars are the players' alone
+Bank: the bottom bar's buttons sit neatly inside the bar
+Website map: the area you are looking at loads first
+Website map: the side panels show status bars
