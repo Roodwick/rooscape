@@ -372,7 +372,7 @@ public class Projectile {
 	 * @param p The projectile.
 	 */
 	public static void send(Projectile p) {
-		RegionManager.getRegionChunk(p.getSourceLocation()).flag(new ProjectileUpdateFlag(p));
+		RegionManager.getRegionChunk(p.getSourceLocation()).flag(new ProjectileUpdateFlag(RooscapeProjectile.own(p))); // Rooscape: a copy, so a later cast of the same spell this tick cannot re-aim it (RooscapeProjectile; was ProjectileUpdateFlag(p))
 		platform.live.LeagueReplays.projectile(p); // academy: a League replay keeps the projectiles its scene's clients see
 		platform.live.Fights.projectile(p); // academy: and a recorded fight's replay those its fighters send or take
 		platform.live.LiveMap.projectile(p); // academy: and the website's live map, every one
