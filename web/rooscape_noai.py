@@ -14,15 +14,15 @@ PAGES: dict[str, list[tuple[str, str]]] = {
     ],
     "worlds": [
         # Toddwick 2026-12-13: one Trained bots row (the agent-run characters here are all trained fighters)
-        ("<dt>AI</dt><dd>language models: the world's residents, players' own AIs and co-pilots</dd>\n    ", ""),
-        ("<dt>RL</dt><dd>trained fighters:", "<dt>Trained bots</dt><dd>fighters:"),
+        ("<dt>AI</dt><dd>characters an AI or a player's own bot plays through MCP</dd>\n    ", ""),
+        ("<dt>RL agents</dt><dd>our RL model, wherever it plays</dd>", "<dt>Trained bots</dt><dd>trained fighters, wherever they play</dd>"),
     ],
     "hiscores": [
-        ('<button data-who="resident">AI residents</button>', '<button data-who="resident">Resident bots</button>'),
-        ("<th>Time</th><th>% AI</th>", "<th>Time</th>"),
+        ('<button data-who="resident">AI</button>', '<button data-who="resident">Resident bots</button>'),
+        ("<th>Time</th><th>% AI / Bot</th>", "<th>Time</th>"),
     ],
     "player": [
-        ('Time</abbr></th><th>% AI</th>', "Time</abbr></th>"),
+        ('Time</abbr></th><th><abbr title="The share of this XP gained with a model at the controls / with the player\'s own script">% AI / Bot</abbr></th>', "Time</abbr></th>"),
         ("<th>Kills</th><th>With an AI</th>", "<th>Kills</th>"),
     ],
     "account": [
@@ -46,22 +46,21 @@ SITE_JS: list[tuple[str, str]] = [
     # Toddwick 2026-12-13: no "Resident bots" row. The agent-run characters (actors residents/own/copilots) are all trained
     # fighters here (Group Finder members, duel fighters between fights; no LLM residents), so they count as Trained bots;
     # the GE and bank resident bots are scripted and stay in Bots.
-    ("['ai', 'AI', 'Language models: residents, players\\' own AIs and co-pilots'],\n    ['rl', 'RL', 'Trained fighters: the Duel Arena and Group Finder']",
-     "['rl', 'Trained bots', 'Trained fighters: the Duel Arena and Group Finder']"),
+    (" ['ai', 'AI', 'Characters an AI or a player\\'s own bot plays through MCP'],\n    ['rl', 'RL agents', 'Our RL model, wherever it plays']",
+     "\n    ['rl', 'Trained bots', 'Trained fighters, wherever they play']"),
     ("    const list = d.worlds || [];\n",
      "    const list = d.worlds || [];\n    for (const w of list) if (w.kinds) { w.kinds.rl = (w.kinds.rl || 0) + (w.kinds.ai || 0); w.kinds.ai = 0; }\n"),
-    ("return `${fmt(a.residents || 0)} residents, ${fmt(a.own || 0)} players' own, ${fmt(a.copilots || 0)} co-pilots`;",
-     "return 'Trained fighters: the Duel Arena and Group Finder';"),
-    ("ai: 'AI', rl: 'RL agents', bots: 'Bots'", "ai: 'Resident bots', rl: 'Trained bots', bots: 'Bots'"),
     ("Every remembered device, connected AI and website sign-in was signed out", "Every remembered device and website sign-in was signed out"),
     ("const DRIVER = { you: 'You', ai: 'Your AI', nobody: 'Nobody' };", "const DRIVER = { you: 'You', ai: 'A bot', nobody: 'Nobody' };"),
-    ("const RUNNER = { rl: 'RL', resident: 'resident', copilot: 'co-pilot' };", "const RUNNER = { rl: 'trained bot', resident: 'resident bot', copilot: '' };"),
-    (", '<abbr title=\"The share of this character\\'s XP gained with an AI at the controls\">% AI</abbr>']", "]"),
-    (", '<abbr title=\"The share of this XP gained with an AI at the controls\">% AI</abbr>']", "]"),
-    ("</td><td>${share(r.ai)}</td>` : `", "</td>` : `"),
-    ("<td class=\"t\">${spent(r.time)}</td><td>${share(r.ai)}</td>`", "<td class=\"t\">${spent(r.time)}</td>`"),
-    ("const who = { resident: 'AI resident', bot: 'Bot' }[d.who];", "const who = { resident: 'Resident bot', bot: 'Bot' }[d.who];"),
-    ("<td>${spent(s.time)}</td><td>${pct(s.ai, s.aiXp)}</td></tr>`", "<td>${spent(s.time)}</td></tr>`"),
+    ("const RUNNER = { rl: 'RL', resident: 'AI', copilot: 'AI' };", "const RUNNER = { rl: 'trained bot', resident: 'resident bot', copilot: '' };"),
+    # the "% AI / Bot" column (a model's play and a player's own script: neither exists here) leaves both boards
+    ("const SHARE = '<abbr title=\"The share of this XP gained with a model at the controls / with the player\\'s own script\">% AI / Bot</abbr>';", "const SHARE = '';"),
+    ("['Rank', 'Name', 'Wealth', 'Most valuable', SHARE]", "['Rank', 'Name', 'Wealth', 'Most valuable']"),
+    (">Time</abbr>`, SHARE]);", ">Time</abbr>`]);"),
+    ("</td><td>${share(r.ai, r.bot)}</td>` : `", "</td>` : `"),
+    ("<td class=\"t\">${spent(r.time)}</td><td>${share(r.ai, r.bot)}</td>`", "<td class=\"t\">${spent(r.time)}</td>`"),
+    ("const who = { resident: 'AI', bot: 'Game bot' }[d.who];", "const who = { resident: 'Resident bot', bot: 'Game bot' }[d.who];"),
+    ("<td>${spent(s.time)}</td><td>${s.ai == null ? '-' : `${pct(s.ai, s.aiXp)} / ${s.bot ?? 0}%`}</td></tr>`", "<td>${spent(s.time)}</td></tr>`"),
     ("<td>${fmt(k.count)}</td><td>${k.ai ? fmt(k.ai) : '-'}</td></tr>`", "<td>${fmt(k.count)}</td></tr>`"),
     # the player page's counts of what an AI did (none here)
     ("d.questPoints != null ? fmt(d.questPoints) + ' quest points' : '',\n        d.aiXp && !who ? `${short(d.aiXp)} XP (${pct(d.ai, d.aiXp)}) with an AI at the controls, counted since ${day(d.aiSince)}`\n            : d.ai ? d.ai + '% of XP with an AI at the controls' : ''",

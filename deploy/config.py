@@ -453,7 +453,7 @@ AI_PATHS = ("/mcp", "/connect", "/api/mcp-token", "/api/copilot", "/api/devices"
 
 
 # Rooscape: the website's pages that are AI play's own: a player's AI (/ai, later /connect), and the Ladder (later the League) its bots enter
-AI_PAGES = ["/ai", "/connect", "/ladder", "/league"]
+AI_PAGES = ["/ai", "/connect", "/ladder", "/league", "/bench"]
 
 
 def ai_play(c: dict) -> bool:
