@@ -484,6 +484,8 @@ class Site:
         # Rooscape: pages this site does not have (config.yaml web.hide, e.g. /ai /research): each answers 404 with what is
         # under it, and the links to them leave every page
         self.hidden = tuple(h.rstrip("/") for h in (config.get("hide") or []) if h.startswith("/") and h.rstrip("/"))
+        # upstream renamed two pages on 2026-12-15 (/research is now /rl, /league is /bench): a page hidden by its old name stays hidden
+        self.hidden += tuple(new for old, new in (("/research", "/rl"), ("/league", "/bench")) if old in self.hidden and new not in self.hidden)
         self.ai_play = config.get("ai_play", True) is not False  # Rooscape: false, and no word of it here (rooscape_noai.py)
         self.inbox, self.outgoing = Limit(MAILS_PER_ADDRESS, 86400), Limit(MAILS_PER_DAY, 86400)
         # the live map: each question asked of a world's feed (an area from a frame on) kept a second and one answer a few
