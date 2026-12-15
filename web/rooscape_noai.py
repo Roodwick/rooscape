@@ -8,6 +8,10 @@ slips through unseen. The world's own bots stay, called bots: never AI, agents o
 
 # pages/<name>.html: (old, new), each found exactly once in that page as upstream has it
 PAGES: dict[str, list[tuple[str, str]]] = {
+    "home": [
+        # upstream 2026-12-14 (b33bb1975) put AI players in the lead; here the world's bots are bots
+        ("Bots and AI players keep the worlds busy around the clock.", "Bots keep the world busy around the clock."),
+    ],
     "worlds": [
         # Toddwick 2026-12-13: one Trained bots row (the agent-run characters here are all trained fighters)
         ("<dt>AI</dt><dd>language models: the world's residents, players' own AIs and co-pilots</dd>\n    ", ""),
