@@ -106,4 +106,34 @@ class RooscapeGameFeedTest {
             Assertions.assertEquals(false, got[0]["all"])
         }
     }
+
+    @Test fun aDropCarriesItsChance() {
+        // an abyssal demon's whip: on its own table, rare
+        val whip = RooscapeGameFeed.killChance(NPC(1615), 4151)
+        Assertions.assertTrue(whip > 0.0 && whip < 0.02, "whip $whip")
+        Assertions.assertTrue(RooscapeGameFeed.killChance(NPC(1615), 4151, 3) > whip * 2.9)
+        // nothing of the kind on a man's table, and no table at all
+        Assertions.assertEquals(0.0, RooscapeGameFeed.killChance(NPC(1), 11694))
+        Assertions.assertEquals(0.0, RooscapeGameFeed.killChance(null, 4151))
+        // a Barrows piece: likelier with every brother killed; with all six about 1 in 350 at the plain rates
+        Assertions.assertTrue(RooscapeGameFeed.barrowsChance(6) > RooscapeGameFeed.barrowsChance(1) && RooscapeGameFeed.barrowsChance(1) > 0.0)
+        Assertions.assertEquals(0.0, RooscapeGameFeed.barrowsChance(0))
+        if (platform.scaling.Drops.multiplier <= 1.0) Assertions.assertEquals(350.0, 1 / RooscapeGameFeed.barrowsChance(6), 5.0)
+        // a hard casket's ranger... the robin hood hat is on the hard table alone; a third-age piece on the rare one
+        val robin = RooscapeGameFeed.casketChance(2581)
+        val thirdAge = RooscapeGameFeed.casketChance(10330)
+        Assertions.assertTrue(robin > 0.0 && robin < 0.2, "robin $robin")
+        Assertions.assertTrue(thirdAge > 0.0 && thirdAge < robin, "third age $thirdAge")
+        Assertions.assertEquals(0.0, RooscapeGameFeed.casketChance(4151))
+        TestUtils.getMockPlayer("feedodds").use { p ->
+            val got = lines {
+                RooscapeGameFeed.npcDrops(p, NPC(1615), listOf(Item(4151)))
+                RooscapeGameFeed.obtained(p, 4708, 1, true)
+            }
+            Assertions.assertEquals(Math.round(10.0 / whip) / 10.0, got[0]["odds"])
+            Assertions.assertEquals("kill", got[0]["per"])
+            Assertions.assertEquals(listOf("Barrows Chests"), got[1]["sources"])
+            Assertions.assertEquals("chest", got[1]["per"])
+        }
+    }
 }

@@ -100,6 +100,29 @@ def test_only_listed_drops_are_told():
     assert titles(m, ev("drop", item=4101, name="Mystic robe top", amount=1)) == []
 
 
+def test_a_drop_says_where_it_came_from_and_its_chance():
+    m = load()
+
+    def text(**more):
+        return m.cards(ev("drop", item=4151, name="Abyssal whip", amount=1, **more), SITE, m.load_drops())[0].get("description", "")
+    assert text(**{"from": "Abyssal demon"}, odds=512.0, per="kill") == "Dropped by **Abyssal demon**.\nDrop chance: 1 in 512."
+    assert text(**{"from": "Bloodveld"}, odds=16384.2, per="kill", first=True) == "Dropped by **Bloodveld**.\nDrop chance: 1 in 16,384.\nNew in their collection log."
+    assert text(sources=["Barrows Chests"], odds=350.2, per="chest", brothers=6) == "From a Barrows chest.\nChance: 1 in 350 per chest for this piece (6 of 6 brothers killed)."
+    assert text(sources=["Hard Treasure Trails"], odds=180, per="casket") == "From a hard clue casket.\nChance: 1 in 180 per casket."
+    assert text(sources=["The Fight Caves"]) == "For defeating TzTok-Jad in the Fight Caves."
+    assert text(sources=["Slayer", "Nex"]) == "From **Nex**."
+    assert text(sources=["Slayer"]) == "" and text() == "" and text(odds=None) == ""
+    assert text(**{"from": "Rat"}, odds=3.25) == "Dropped by **Rat**.\nDrop chance: 1 in 3.2." or text(**{"from": "Rat"}, odds=3.25) == "Dropped by **Rat**.\nDrop chance: 1 in 3.3."
+    for odd in (1.0, 0, -4, "x", float("inf"), [1]):  # nothing the world should send, and nothing shown for it
+        assert "chance" not in text(odds=odd).lower(), odd
+    # every category of the collection log that is a place has its sentence
+    log = json.loads((ROOT / "server/data/academy/collection_log.json").read_text())
+    for c in log["categories"]:
+        if c["tab"] != "Bosses" and c["name"] not in m.QUIET_SOURCES:
+            assert c["name"] in m.SOURCES, c["name"]
+    assert "Barrows Chests" in m.SOURCES
+
+
 def test_every_line_of_the_lists_names_an_item_of_the_game():
     m = load()
     names = {" ".join(str(x.get("name", "")).lower().split()) for x in json.loads((ROOT / "server/data/configs/item_configs.json").read_text())}
