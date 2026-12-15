@@ -5,6 +5,9 @@ import core.api.Event
 import core.api.LoginListener
 import core.api.LogoutListener
 import core.api.TickListener
+import core.api.utils.WeightBasedTable
+import core.game.system.config.ClueRewardParser
+import content.data.tables.RareDropTable
 import core.game.event.EventHook
 import core.game.event.XPGainEvent
 import core.game.node.entity.Entity
@@ -31,6 +34,10 @@ import java.util.concurrent.Executors
  * caskets, minigame rewards). The world decides nothing about what is worth telling and never talks to Discord: the
  * host's deploy/rooscape/gamefeed.py reads the file, keeps the lines its rules name (every fifth level, the drops on
  * its lists) and posts them, so the rules change without a restart and Discord being slow or away never touches a tick.
+ *
+ * A drop's line carries the chance of it as this world rolls it, where that can be worked out: on the NPC's own table
+ * or through the rare drop table ([killChance]), a Barrows chest's piece ([barrowsChance]), a clue casket's reward
+ * ([casketChance]); and a hand-out's line the collection log's categories that list the item, as where it came from.
  *
  * Only people are written: no bot, no trained fighter, nobody in a task's kit ([counts]). Levels and experience come
  * from the engine's own XP event, quests from a look at each person's quest stages every [EVERY] ticks (as
@@ -142,25 +149,100 @@ class RooscapeGameFeed : LoginListener, LogoutListener, TickListener {
 
         private fun key(p: Player, item: Int) = (p.details.uid.toLong() shl 32) or item.toLong()
 
+        // ---- the chance of a drop, as this world rolls it ----
+
+        /** The chance of [item] on one roll of [table] here (the preset's drop dials counted); 0 when it is not on it. */
+        @JvmStatic fun share(table: WeightBasedTable?, item: Int): Double {
+            if (table == null || table.totalWeight <= 0) return 0.0
+            val dialled = try { platform.scaling.Drops.weights(table, table.totalWeight) } catch (_: Exception) { null }
+            var sum = 0.0
+            for ((i, e) in table.withIndex()) if (e.id == item) sum += dialled?.get(i) ?: e.weight
+            return sum / table.totalWeight
+        }
+
+        /** The shared rare drop table (RareDropTable keeps it to itself). */
+        private val rareTable: WeightBasedTable? by lazy {
+            try { RareDropTable::class.java.getDeclaredField("TABLE").apply { isAccessible = true }.get(null) as? WeightBasedTable } catch (_: Throwable) { null }
+        }
+
+        /** The chance that a kill of [npc] drops [item]: on its own table, else through the rare drop table; over
+         *  [rolls] rolls (a superior's three). 0 when its table does not say (a drop its code adds). */
+        @JvmStatic fun killChance(npc: NPC?, item: Int, rolls: Int = 1): Double {
+            val table = try { npc?.definition?.dropTables?.table } catch (_: Exception) { null } ?: return 0.0
+            var p = share(table, item)
+            if (p <= 0.0) {
+                val rare = rareTable
+                val slot = share(table, WeightBasedTable.SLOT_RDT)
+                if (rare != null && slot > 0.0 && rare.totalWeight > 0) p = slot * rare.filter { it.id == item }.sumOf { it.weight } / rare.totalWeight
+            }
+            return if (p <= 0.0) 0.0 else 1.0 - Math.pow(1.0 - minOf(p, 1.0), maxOf(rolls, 1).toDouble())
+        }
+
+        private val BARROWS = setOf(4708, 4710, 4712, 4714, 4716, 4718, 4720, 4722, 4724, 4726, 4728, 4730, 4732, 4734, 4736, 4738, 4745, 4747, 4749, 4751, 4753, 4755, 4757, 4759)
+
+        /** The chance that a Barrows chest opened with [brothers] killed holds one given piece (RewardChest.reward:
+         *  a roll for each brother and one more, each 1 in 450 - 58 a brother, the piece one of four a brother). */
+        @JvmStatic fun barrowsChance(brothers: Int): Double {
+            if (brothers !in 1..6) return 0.0
+            val piece = platform.scaling.Drops.chance(450 - 58 * brothers) / (4 * brothers)
+            return 1.0 - Math.pow(1.0 - piece, (brothers + 1).toDouble())
+        }
+
+        /** The chance that a clue casket holds [item], when one level's table alone has it: over the casket's number of
+         *  rewards (ClueLevel.rollLoot: one to five, a hard one four or five), or the hard casket's 1 in 100 rare roll. */
+        @JvmStatic fun casketChance(item: Int): Double {
+            val few = listOf(0.2, 0.2, 0.2, 0.2, 0.2)
+            val tables = listOf(ClueRewardParser.easyTable to few, ClueRewardParser.medTable to few, ClueRewardParser.hardTable to listOf(0.0, 0.0, 0.0, 0.4, 0.6))
+            val held = tables.map { (t, n) -> share(t, item) to n }.filter { it.first > 0.0 }
+            if (held.size > 1) return 0.0 // a reward every level gives: which casket this was is not known here
+            if (held.size == 1) {
+                val (p, n) = held[0]
+                return n.withIndex().sumOf { (k, chance) -> chance * (1.0 - Math.pow(1.0 - p, (k + 1).toDouble())) }
+            }
+            val rare = platform.scaling.Drops.chance(100)
+            val old = 1.0 / content.clue.ClueLevel.DISCONTINUED_IN
+            return rare * (1 - old) * share(ClueRewardParser.rareTable, item) + rare * old * share(ClueRewardParser.discontinuedTable, item)
+        }
+
+        /** A chance as "1 in N" (N to one decimal), or null for none. */
+        private fun oneIn(p: Double): Double? = if (p > 0.0 && p < 1.0) Math.round(10.0 / p) / 10.0 else null
+
         /** NPCDropTables.drop: what [npc] dropped for [p], before any of it lands. */
         @JvmStatic fun npcDrops(p: Player?, npc: NPC?, drops: List<Item?>) {
             try {
                 if (p == null || !counts(p)) return
                 if (droppedAt != GameWorld.ticks) { dropped.clear(); droppedAt = GameWorld.ticks }
+                val rolls = if (npc != null) content.skill.slayer.Superiors.rolls(npc) else 1
                 for (d in drops) {
                     if (d == null || d.id <= 0 || d.amount <= 0) continue
-                    dropped.add(key(p, content.system.CollectionLog.canonical(d.id)))
-                    write(p, "drop", "item" to d.id, "name" to d.name, "amount" to d.amount, "from" to npc?.name, "npc" to npc?.id)
+                    val logged = content.system.CollectionLog.canonical(d.id)
+                    dropped.add(key(p, logged))
+                    val first = if (logged in content.system.CollectionLog.ITEMS) content.system.CollectionLog.count(p, logged) == 0 else null
+                    write(p, "drop", "item" to d.id, "name" to d.name, "amount" to d.amount, "from" to npc?.name, "npc" to npc?.id, "first" to first,
+                        "odds" to oneIn(killChance(npc, d.id, rolls)), "per" to "kill")
                 }
             } catch (e: Exception) { e.printStackTrace() }
         }
 
-        /** CollectionLog.obtain: [p] was handed [amount] of a collection log [item]; an NPC's drop was written already. */
+        /** CollectionLog.obtain: [p] was handed [amount] of a collection log [item]; an NPC's drop was written already.
+         *  Where it came from is the log's own categories; a boss whose code hands out its drops itself (Zulrah) is
+         *  the NPC the player was fighting, when that NPC's table has the item. */
         @JvmStatic fun obtained(p: Player?, item: Int, amount: Int, first: Boolean) {
             try {
                 if (p == null || !counts(p)) return
                 if (droppedAt == GameWorld.ticks && key(p, item) in dropped) return
-                write(p, "drop", "item" to item, "name" to core.cache.def.impl.ItemDefinition.forId(item)?.name, "amount" to amount, "from" to null, "first" to first)
+                val sources = content.system.CollectionLog.CATEGORIES.filter { item in it.items }.map { it.name }
+                val foe = p.properties.combatPulse.getVictim() as? NPC
+                val kill = killChance(foe, item)
+                val (from, odds, per) = when {
+                    kill > 0.0 -> Triple(foe?.name, oneIn(kill), "kill")
+                    item in BARROWS -> Triple(null, oneIn(barrowsChance(p.savedData.activityData.barrowBrothers.count { it })), "chest")
+                    sources.any { it.endsWith("Treasure Trails") } -> Triple(null, oneIn(casketChance(item)), "casket")
+                    else -> Triple(null, null, null)
+                }
+                write(p, "drop", "item" to item, "name" to core.cache.def.impl.ItemDefinition.forId(item)?.name, "amount" to amount, "from" to from,
+                    "first" to first, "sources" to sources, "odds" to odds, "per" to per,
+                    "brothers" to if (item in BARROWS) p.savedData.activityData.barrowBrothers.count { it } else null)
             } catch (e: Exception) { e.printStackTrace() }
         }
 
