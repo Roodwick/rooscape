@@ -1,0 +1,9 @@
+# Rooscape: what players may notice after the update of 2026-12-15. One line a change; # lines are not posted.
+# Posted to Discord's #updates by deploy/rooscape/updates-post.py, only after Toddwick approved the list.
+icon: settings
+Inferno: a Jal-Ak splits into three blobs, not six
+Inferno: Jal-Zek no longer revives the same monster twice
+Fist of Guthix: the stone's holder keeps it in hand when hit
+Website map: shooting star miners no longer show off the map's edge
+Website map: only pack familiars show an inventory tab
+Website: shorter wording on the home and download pages
