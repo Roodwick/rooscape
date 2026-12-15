@@ -161,6 +161,7 @@ def test_a_finding_is_told_once_reminded_daily_and_called_over(tmp_path):
     m = load()
     h = week(4, bots=lambda d: 735 if d < 2 else 600 if d < 3.5 else 735)
     sent, restarts, data = drive(m, tmp_path, h, start=12 * 24)
+    sent = [e for e in sent if "daily health" not in e["title"]]
     titles = [e["title"] for e in sent]
     assert titles == ["Health watch: Bots are going missing", "Health watch: Bots are going missing", "Health watch: back to normal"], titles
     assert "(still, 24 hours)" in sent[1]["fields"][0]["name"] and "Over: Bots are going missing" in sent[2]["fields"][0]["name"]
@@ -175,6 +176,8 @@ def test_a_message_discord_did_not_take_is_sent_again(tmp_path):
     took, tries = [], []
 
     def send(hook, one):
+        if "daily health" in one["title"]:
+            return True
         tries.append(one)
         if len(tries) < 3:
             return False
@@ -212,14 +215,17 @@ def test_no_emergency_restart_in_the_maintenance_hours_on_a_young_world_or_when_
         assert restarts == [], name
 
 
-def test_the_week_in_short_goes_out_on_monday_before_the_restart(tmp_path):
+def test_the_daily_health_goes_out_every_day_at_a_quarter_past_two_once(tmp_path):
     m = load()
     lt = time.localtime(NOW)
-    monday = NOW - ((lt.tm_wday * 86400) + lt.tm_hour * 3600 + lt.tm_min * 60 + lt.tm_sec) + 2 * 3600 + 20 * 60   # Monday 02:20 local
-    h = week(6.9, now=monday)
-    sent, _, data = drive(m, tmp_path, h, start=len(h) - 3)
-    assert [e["title"] for e in sent] == ["Health watch: this run in short"]
+    midnight = NOW - (lt.tm_hour * 3600 + lt.tm_min * 60 + lt.tm_sec)
+    h = week(3.5, now=midnight + 86400 + 3 * 3600)   # through two nights, to 03:00 of the second
+    sent, _, data = drive(m, tmp_path, h, start=len(h) - 12 * 30)   # from 01:00 of the first night
+    assert [e["title"] for e in sent] == ["Health watch: daily health"] * 2
     assert any(f["name"] == "Bots" and "735" in f["value"] for f in sent[0]["fields"])
+    assert m.SUMMARY_AT == (2, 15)   # beside the recap, and on Mondays before the 02:30 restart
+    stamps = [e["timestamp"] for e in sent]
+    assert json.loads((data / "watch/state.json").read_text())["summary"] == time.strftime("%F", time.localtime(h[-1]["t"])) and len(stamps) == 2
 
 
 def test_status_names_the_numbers_and_a_watch_that_stopped(tmp_path):
