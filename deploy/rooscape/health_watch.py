@@ -8,7 +8,7 @@ Run on toddserver as rooscape every five minutes from its crontab, out of the so
 
     health_watch.py run               one look: write it down, judge, tell Discord what changed
     health_watch.py status            the numbers now against what is normal, and what is open (sends nothing)
-    health_watch.py summary [--post]  the week in short (posted by `run` itself each Monday before the restart)
+    health_watch.py summary [--post]  the game's health in short (posted by `run` itself every day at 02:15)
     health_watch.py sample [--post]   a made-up warning, to see its look (marked as a sample)
 
 Upstream's own check (deploy/host/monitor.py) tells when something IS broken: the world silent, a tick past half its
@@ -72,7 +72,7 @@ EMERGENCY_APART_S = 6 * 3600
 EMERGENCY_WARN_S = 600
 QUIET_FROM, QUIET_TO = (2, 0), (4, 30)  # local time: the host's own maintenance, no emergency restart
 MAX_UP_DAYS = 8          # past this the Monday restart was missed
-SUMMARY_AT = (0, 2, 15)  # Monday 02:15 local: the week in short, before the restart
+SUMMARY_AT = (2, 15)     # local, every day: the game's health in short, beside the recap (Mondays: before the restart)
 RESTART = "ssh -t toddserver 'sudo -iu rooscape /home/rooscape/rooscape-src/deploy/rooscape/nightly-restart.sh restart'"
 STATUS = "ssh -t toddserver 'sudo -iu rooscape python3 /home/rooscape/rooscape-src/deploy/rooscape/health_watch.py status'"
 ERR_LINE = re.compile(r"^\d\d:\d\d:\d\d: \[(\w{1,60})\]")         # SystemLogger's ERR lines (stderr)
@@ -590,7 +590,7 @@ def emergency_card(why: str, v: View, site: str) -> dict:
 
 
 def summary_card(v: View, state: dict, site: str) -> dict:
-    """The week (this run of the world) in short: its first warm day against its last hour."""
+    """The game's health in short, every day: this run's first warm day against its last hour."""
     first = [s for s in v.run if WARM_S <= s.get("up", 0) <= FIRST_DAY_S and "tick" in s]
 
     def row(name: str, key: str, fmt: str = "{:,.0f}", unit: str = "") -> tuple:
@@ -605,8 +605,8 @@ def summary_card(v: View, state: dict, site: str) -> dict:
               row("Process memory", "rss", unit=" MB"), row("Bots", "bots"), row("Trained bots", "rl"), row("Threads", "thr"),
               ("Errors an hour", f"{(v.rate('errs', first) or 0) + (v.rate('excs', first) or 0):.0f} → {(v.rate('errs', v.hour) or 0) + (v.rate('excs', v.hour) or 0):.0f}", True),
               ("Open now", ", ".join(o["title"] for o in is_open.values()) or "Nothing", False)]
-    return embeds.embed("Health watch: this run in short", embeds.GREEN if not is_open else embeds.ORANGE, site,
-                        description=f"The game has run {up / 86400:.1f} days since its last restart. First day against the last hour:",
+    return embeds.embed("Health watch: daily health", embeds.GREEN if not is_open else embeds.ORANGE, site,
+                        description=f"The game has run {up / 86400:.1f} days since its last restart. Its first day after the restart against the last hour:",
                         fields=fields, picture="daily", footer="Rooscape health watch")
 
 
@@ -709,13 +709,11 @@ def run_once(data: Path, world: str, now: float | None = None, sample: dict | No
         elif any(f["key"] == "newerror" for f in tell):
             state["kinds"] = sorted(set(state.get("kinds", [])) | {k for s in v.hour for k in (s.get("kinds") or {})})[:500]
     lt = time.localtime(now)
-    week = time.strftime("%G-%V", lt)
-    if (lt.tm_wday, lt.tm_hour, lt.tm_min) >= SUMMARY_AT and lt.tm_wday == SUMMARY_AT[0] and state.get("summary") != week:
-        if v.last.get("up", 0) >= 86400 and "tick" in v.last:  # before the restart: the run that is ending
-            if send(hook, summary_card(v, state, site)):
-                state["summary"] = week
-        elif lt.tm_hour >= QUIET_TO[0]:  # the restart came first: nothing to sum up this week
-            state["summary"] = week
+    day = time.strftime("%F", lt)
+    # until QUIET_TO if Discord does not take it; on Mondays the 02:15 look is before the restart, the run that is ending
+    if SUMMARY_AT <= (lt.tm_hour, lt.tm_min) < QUIET_TO and state.get("summary") != day and v.last.get("up", 0) >= WARM_S and "tick" in v.last:
+        if send(hook, summary_card(v, state, site)):
+            state["summary"] = day
     save_state(watch / "state.json", state)
     return 0
 
