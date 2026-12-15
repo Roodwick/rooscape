@@ -81,6 +81,7 @@ import rooscape_reports  # Rooscape: the staff portal's Player reports tab
 import rooscape_twostep  # Rooscape: two-factor on the Account page
 import rooscape_mailcaps  # Rooscape: the mail stays under the service's free allowance
 import rooscape_mailstyle  # Rooscape: the mails look like the site
+import rooscape_icons  # Rooscape: the game's icons enlarged for Discord embeds (/icon/)
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -1494,6 +1495,7 @@ class Handler(BaseHTTPRequestHandler):
                 js = (HERE / "static" / "site.js").read_text()
                 js = js if self.site.ai_play else rooscape_noai.site_js(js)
                 return self.send(200, rooscape_twostep.site_js(rooscape_reports.site_js(js)).encode(), "text/javascript", {"Cache-Control": "max-age=3600"})
+            if rooscape_icons.answer(self, path): return  # Rooscape: /icon/ (rooscape_icons.py)
             for prefix, root, age in (("/static/", HERE / "static", 3600), ("/sprite/", self.sprites, 86400), ("/font/", self.fonts, 86400)):
                 if path.startswith(prefix):
                     return self.file(root, path[len(prefix):], age)
