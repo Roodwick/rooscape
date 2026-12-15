@@ -301,3 +301,15 @@ def test_one_look_reads_the_world_docker_and_the_log(tmp_path, monkeypatch):
     srv.shutdown()
     docker.write_text("#!/bin/sh\nexit 1\n")
     assert m.look(tmp_path, "express", 0, started) == {"t": started}   # no such container: a look with nothing in it
+
+
+def test_just_up_keeps_the_watchs_crontab_line():
+    # stack.sh writes rooscape's crontab again at every `just up`: it takes out the lines its `grep -v` patterns name and
+    # puts its own back. None of those patterns may name the watch's line, or an update would switch the watch off.
+    import re
+    stack = (ROOT / "deploy/stack.sh").read_text()
+    patterns = [p for line in stack.splitlines() if "crontab" in line for p in re.findall(r"grep -v '([^']+)'", line)]
+    assert len(patterns) >= 6, "stack.sh no longer filters the crontab the way this guard reads it: look again"
+    for p in patterns:
+        assert p.replace("$w", "express") not in LINE, p
+    assert "| crontab -" in stack and "crontab -l" in stack   # it keeps what it does not name (never a bare new crontab)
