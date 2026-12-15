@@ -90,6 +90,7 @@ object CollectionLog {
         val had = log[item] ?: 0
         log[item] = had + amount
         platform.agent.Copilot.obtained(player, item, amount)
+        platform.live.RooscapeGameFeed.obtained(player, item, amount, had == 0) // Rooscape: the hand-out, for Discord's game feed
         if (had > 0) return false
         sendMessage(player, "$MESSAGE <col=ef1020>${ItemDefinition.forId(item).name}</col>")
         claimRewards(player)
