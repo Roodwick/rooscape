@@ -660,6 +660,7 @@ public class Player extends Entity {
 
 		packetDispatch.sendTempMusic(90);
 		boolean zoneHandled = getZoneMonitor().handleDeath(killer); // academy: kept for afterDeath
+		platform.live.RooscapeGameFeed.died(this, killer, zoneHandled); // Rooscape: the death, for Discord's game feed
 		if (!zoneHandled && (!getProperties().isSafeZone() && getZoneMonitor().getType() != ZoneType.SAFE.getId()) && getDetails().getRights() != Rights.ADMINISTRATOR
 			&& !content.minigame.questing.QuestingRules.safeDeath(this)) { // academy: off a run on Questing a death is safe
 			//If player was a Hardcore Ironman, announce that they died; academy: as in OSRS they go on as a Standard Ironman, and the death is a normal one
