@@ -1,6 +1,9 @@
 package content.minigame.dungeoneering
 
+import core.api.addDialogueAction
+import core.api.sendDialogueOptions
 import core.game.node.entity.Entity
+import core.game.node.entity.player.Player
 
 /**
  * Rooscape: two of Daemonheim's rules that upstream's code states and then does not reach (found 2026-12-16).
@@ -13,6 +16,9 @@ import core.game.node.entity.Entity
  * The boss's ladder rises in the room's Strange wall and is the same model (601's locs 49695 and 49696). The
  * templates turn that wall a half turn from the way a door on the same side is turned (north wall: 3, a door
  * there: 1), and the ladder took the door's turn, so it stood back to front.
+ *
+ * And from the puzzle review of the same day: a chatbox menu holds two to five choices and opens nothing for any
+ * other count, so the poltergeist room's six herbs could never be picked ([choose] pages them).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
@@ -20,4 +26,32 @@ object RooscapeDg {
 
     /** The ladder's rotation in the wall on [side] of the boss room: the Strange wall's, a half turn from a door's. */
     @JvmStatic fun ladderRotation(side: Side): Int = (side.ordinal + 3) and 3
+
+    const val MORE = "More..."
+
+    /** The choices of [labels] a menu shows from [from] on: all that are left when five or fewer, else four and [MORE]. */
+    @JvmStatic fun page(labels: List<String>, from: Int): List<String> =
+        if (labels.size - from <= 5) labels.drop(from) else labels.subList(from, from + 4) + MORE
+
+    /** Which of [labels] the [i]th choice of the page from [from] picks, -1 for [MORE] (the next page starts four on), or null for none. */
+    @JvmStatic fun picked(labels: List<String>, from: Int, i: Int): Int? = when {
+        i !in page(labels, from).indices -> null
+        labels.size - from > 5 && i == 4 -> -1
+        else -> from + i
+    }
+
+    /** Asks [p] to pick one of [labels] in chatbox menus of five lines at most; [then] gets its index. One label is picked unasked. */
+    fun choose(p: Player, title: String, labels: List<String>, from: Int = 0, then: (Int) -> Unit) {
+        val page = page(labels, from)
+        if (page.isEmpty()) return
+        if (page.size == 1) { then(from); return }
+        sendDialogueOptions(p, title, *page.toTypedArray())
+        addDialogueAction(p) { _, button ->
+            when (val i = picked(labels, from, button - 2)) {
+                null -> {}
+                -1 -> choose(p, title, labels, from + 4, then)
+                else -> then(i)
+            }
+        }
+    }
 }
