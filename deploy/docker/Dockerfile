@@ -154,6 +154,7 @@ COPY web/rooscape_twostep.py ./
 COPY web/rooscape_mailcaps.py ./
 COPY web/rooscape_mailstyle.py ./
 COPY web/rooscape_icons.py ./
+COPY web/rooscape_sitefix.py ./
 COPY web/pages ./pages
 COPY web/static ./static
 COPY web/credits.json web/league.json ./
