@@ -1,4 +1,4 @@
-"""Rooscape: the website's live map (/map, research/orb/renderer/src/academy/LiveMapApp.tsx) has no "OSRS Academy"
+"""Rooscape: the website's live map (/map, web/map/renderer/src/academy/LiveMapApp.tsx) has no "OSRS Academy"
 button under the minimap, names no site but Rooscape in its help box, and has no AI count or AI tag (Toddwick,
 2026-12-13: no OSRS Academy, AI or iPhone wording anywhere but the credits). The map is built from this source when
 the website's image is built (deploy/docker/Dockerfile, mapbuild). This fails when an upstream update puts any of it
@@ -6,7 +6,7 @@ back or rewrites these lines: edit them out again before installing (packages/ro
 import re
 from pathlib import Path
 
-APP = Path(__file__).resolve().parent.parent / "research" / "orb" / "renderer" / "src" / "academy" / "LiveMapApp.tsx"
+APP = Path(__file__).resolve().parent.parent / "web" / "map" / "renderer" / "src" / "academy" / "LiveMapApp.tsx"
 
 
 def code() -> str:
