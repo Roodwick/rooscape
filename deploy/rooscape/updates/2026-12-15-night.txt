@@ -1,0 +1,10 @@
+# Rooscape: what players may notice after the third update of 2026-12-15. One line a change; # lines are not posted.
+# Posted to Discord's #updates by deploy/rooscape/updates-post.py, only after Toddwick approved the list.
+icon: item/8839
+Group Finder: Pest Control groups can be filled with bots
+Dungeoneering: you leave a floor with hitpoints and prayer full
+Bank presets: your gear shows on the worn-equipment screen
+Login screen: the world list's bar sits at the top of any window size
+Website: buttons no longer go blank after you go back a page
+Tutor jobs: 3 in any 24 hours, kept through restarts
+Grand Exchange: charged jewellery, worn Barrows pieces, kegs and tools priced right
