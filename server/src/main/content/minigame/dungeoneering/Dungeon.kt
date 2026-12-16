@@ -370,7 +370,7 @@ class Dungeon(val settings: DungeonSettings, party: List<Player>, val seed: Long
         }.minByOrNull { (sx, sy) -> kotlin.math.abs(sx - fx) + kotlin.math.abs(sy - fy) }
         val (x, y) = strange ?: (fx to fy)
         val side = when { x == 0 -> Side.WEST; x == 15 -> Side.EAST; y == 0 -> Side.SOUTH; y == 15 -> Side.NORTH; else -> far }
-        SceneryBuilder.add(Scenery(loc(LADDER), base.transform(x, y, 0), 10, rotation(side)))
+        SceneryBuilder.add(Scenery(loc(LADDER), base.transform(x, y, 0), 10, RooscapeDg.ladderRotation(side))) // Rooscape: the ladder faces the room, as the Strange wall it rises in
         // the journals fall on the tile before the ladder, a step towards the room's middle
         Journals.bossDrops(this, map.roomBase(layout.boss).transform(x + (7 - x).sign, y + (7 - y).sign, 0))
         players.forEach { sendMessage(it, "The boss is dead: a ladder out of the dungeon has appeared.") }
