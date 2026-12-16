@@ -136,3 +136,24 @@ def test_just_up_keeps_the_daily_upstream_check_in_the_crontab():
             assert "crontab -l" in "\n".join(lines[max(0, i - 6):i + 1]), f"stack.sh:{i + 1} writes a crontab without reading the old one"
     # the lines of worlds that are gone: only upstream's own scripts are ever dropped there
     assert "(backup\\.sh|health\\.sh|reports\\.sh|bugs\\.py)" in stack
+
+
+def test_three_jobs_in_any_24_hours_whatever_stops_the_world():
+    """Jobs (packages/rooscape-joblimit; server RooscapeJobLimitTest): upstream's count of a day's jobs is emptied at
+    midnight and written only at a clean stop. Rooscape's limit is asked and told by these two lines of JobManager."""
+    jobs = text("server/src/main/content/activity/jobs/JobManager.kt")
+    assert "fun hasReachedJobLimit(): Boolean = player?.let { RooscapeJobLimit.reached(it.username) } ?: false" in jobs, \
+        "the job limit is upstream's daily count again (emptied at midnight, lost in a crash)"
+    assert re.search(r"getStoreFile\(\)\[player\.username\.lowercase\(\)\] = .*\n\s*RooscapeJobLimit\.took\(player\.username\) // rooscape", jobs), \
+        "a job given is no longer told to RooscapeJobLimit"
+    # every place that hands out a job: each asks the limit first, and nothing else calls generate
+    main = ROOT / "server/src/main"
+    givers = sorted(str(p.relative_to(main)) for p in main.rglob("*.kt")
+                    if re.search(r"\.generate\(npc", p.read_text(encoding="utf-8")) and "JobManager" in p.read_text(encoding="utf-8"))
+    assert givers == ["content/activity/jobs/CheckJobDialogueFile.kt", "content/activity/jobs/StartJobDialogueFile.kt"], givers
+    for g in givers:
+        assert re.search(r"if \(playerJobManager\.hasReachedJobLimit\(\)\) \{\s*\n[^\n]*\n\s*\} else \{\s*\n\s*playerJobManager\.generate\(npc!!\)", text("server/src/main/" + g)), \
+            g + " hands out a job without asking the limit"
+    limit = text("server/src/main/content/activity/jobs/RooscapeJobLimit.kt")
+    assert "const val LIMIT = 3" in limit and "const val WINDOW_MS = 86_400_000L" in limit
+    assert "out.fd.sync()" in limit and "StandardCopyOption.ATOMIC_MOVE" in limit, "a job taken is no longer on the disk at once"

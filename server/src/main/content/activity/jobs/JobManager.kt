@@ -39,7 +39,7 @@ class JobManager(val player: Player? = null) : LoginListener, PersistPlayer {
     fun hasJob(): Boolean = this.job != null
 
     // Historically the job limit would be 6 jobs per hour of play-time, using 3 per day for balance purposes
-    fun hasReachedJobLimit(): Boolean = player?.let { getStoreFile().getInt(it.username.lowercase()) >= 3 } ?: false
+    fun hasReachedJobLimit(): Boolean = player?.let { RooscapeJobLimit.reached(it.username) } ?: false // rooscape: three in any 24 hours, kept through any stop
 
     fun generate(npc: NPC) {
         if (player == null) return
@@ -63,6 +63,7 @@ class JobManager(val player: Player? = null) : LoginListener, PersistPlayer {
 
         player.dispatch(JobAssignmentEvent(job.type, npc))
         getStoreFile()[player.username.lowercase()] = getStoreFile().getInt(player.username.lowercase()) + 1
+        RooscapeJobLimit.took(player.username) // rooscape
     }
 
     fun getAssignmentMessage(): String? {
