@@ -91,6 +91,7 @@ import rooscape_reports  # Rooscape: the staff portal's Player reports tab
 import rooscape_mailcaps  # Rooscape: the mail stays under the service's free allowance
 import rooscape_mailstyle  # Rooscape: the mails look like the site
 import rooscape_icons  # Rooscape: the game's icons enlarged for Discord embeds (/icon/)
+import rooscape_sitefix  # Rooscape: no emptied button, no smeared line
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -1990,6 +1991,7 @@ class Handler(BaseHTTPRequestHandler):
         if not s.ai_play:  # Rooscape: no word of AI play
             body = rooscape_noai.page(name, body)
         body = rooscape_reports.page(name, body)  # Rooscape: the Player reports tab
+        body = rooscape_sitefix.page(name, body)  # Rooscape: the home lead's lines, each centred on a whole pixel
         text = (HERE / "pages" / "shell.html").read_text().replace("{{body}}", body)
         text = re.sub(r"\{\{([a-z.]+)\}\}", lambda m: fill.get(m[1], ""), text)
         text = unlinked(text, s.hidden)
@@ -2062,6 +2064,8 @@ class Handler(BaseHTTPRequestHandler):
                 js = (HERE / "static" / "site.js").read_text()
                 js = js if self.site.ai_play else rooscape_noai.site_js(js)
                 return self.send(200, rooscape_reports.site_js(js).encode(), "text/javascript", {"Cache-Control": "max-age=3600"})
+            if path == "/static/site.css":  # Rooscape: the pixel font centred on whole pixels
+                return self.send(200, rooscape_sitefix.site_css((HERE / "static" / "site.css").read_text()).encode(), "text/css", {"Cache-Control": "max-age=3600"})
             if rooscape_icons.answer(self, path): return  # Rooscape: /icon/ (rooscape_icons.py)
             for prefix, root, age in (("/static/", HERE / "static", 3600), ("/sprite/", self.sprites, 86400), ("/font/", self.fonts, 86400)):
                 if path.startswith(prefix):
