@@ -26,6 +26,7 @@ class DungeonMonster(id: Int, location: Location?, val dungeon: Dungeon? = null,
         setAggressive(true)
         aggressiveHandler = core.game.node.entity.npc.agg.AggressiveHandler(this, object : core.game.node.entity.npc.agg.AggressiveBehavior() {
             override fun ignoreCombatLevelDifference() = true
+            override fun canSelectTarget(entity: Entity, target: Entity) = RooscapeDg.sees(entity, target) && super.canSelectTarget(entity, target) // Rooscape: its own room only, also when it picks whom to attack
         }).also { it.isAllowTolerance = false; it.radius = 5 }
         isWalks = true
         setWalkRadius(5)
