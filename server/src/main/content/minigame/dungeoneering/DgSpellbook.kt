@@ -228,6 +228,7 @@ object DgSpellbook {
             }
             p.properties.autocastSpell = spell
         }
+        p.properties.combatPulse.updateStyle() // Rooscape: the fight learns the autocast spell now, so it casts from a spell's range, not the staff's
         frame(p)
     }
 
