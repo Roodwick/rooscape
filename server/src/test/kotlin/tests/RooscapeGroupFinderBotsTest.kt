@@ -41,7 +41,7 @@ class RooscapeGroupFinderBotsTest {
     /** A new game's bots upstream adds without a Group Finder row of their own fail here, with the folder's name. */
     @Test fun everyGamesBotsWithAGroupFinderRowAreNamedInIt() {
         val rows = mapOf("barbassault" to "ba", "castlewars" to "cw", "soulwars" to "sw", "clanwars" to "clanwars", "pestcontrol" to "pc",
-            "stealingcreation" to "sc", "fistofguthix" to "fog", "troublebrewing" to "tb")
+            "stealingcreation" to "sc", "fistofguthix" to "fog", "troublebrewing" to "tb", "daemonheim" to "dg")
         // the games the Group Finder has no row for: the Duels tab matches duels itself, the others are free-for-alls
         val noRow = setOf("duel", "fightpits", "bountyhunter")
         val dir = File("src/main/platform/bots/minigames")

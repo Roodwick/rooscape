@@ -34,7 +34,6 @@ import platform.market.BotMarket
 import platform.market.Classes
 import platform.market.RooscapeValues
 import platform.market.Values
-import platform.scaling.Batching
 import java.io.File
 
 /**
@@ -61,7 +60,7 @@ import java.io.File
             if (Shops.shopsById.isEmpty()) Shops().startup()
             File(DB).delete(); GEDB.init(DB)
             File(GE).deleteRecursively(); ServerConstants.GRAND_EXCHANGE_DATA_PATH = GE
-            Values.apply(); RooscapeValues.apply(); content.skill.herblore.Overload.price(); Batching.apply()
+            Values.apply(); RooscapeValues.apply(); content.skill.herblore.Overload.price()
             Values.ensureGuides(); Values.resetGuides(); RooscapeValues.resetGuides(); BotMarket.correctOutliers()
             Classes.valuesChanged()
         }
@@ -145,8 +144,9 @@ import java.io.File
         val out = ArrayList<Make>()
         fun add(what: String, from: List<Pair<Int, Int>>, to: List<Pair<Int, Int>>, fee: Int = 0, back: List<Pair<Int, Int>> = emptyList()) { out.add(Make(what, from, to, fee, back)) }
         fun items(l: Iterable<Item>) = l.map { it.id to it.amount }
-        // Smithing, cannonballs, gold and silver work, scrolls, arrows, darts, bolts, crossbows (the batching chain's steps)
-        for (s in Batching.chain) add("make ${s.name}", items(s.inputs), listOf(s.product to s.made))
+        // every recipe upstream's market reads (platform.market.Recipes: smithing, smelting, fletching, bolts, crafting,
+        // cooking, Herblore, Summoning, enchanting, superheat...; it replaced Batching.chain), runes counted whole
+        for (r in platform.market.Recipes.all) add("make ${r.name}", r.inputs.map { it.id to it.amount }, r.outputs.map { it.id to it.amount })
         for (b in Bar.values()) add("smelt ${b.name}", items(b.ores.toList()), listOf(b.product.id to 1))
         // Herblore
         for (h in Herbs.values()) add("clean ${h.name}", listOf(h.herb.id to 1), listOf(h.product.id to 1))

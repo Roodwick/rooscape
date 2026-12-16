@@ -3,7 +3,7 @@ is upstream's measure of language models' bots; Rooscape runs none, and its list
 an upstream update moves either hook line or adds the list back another way (packages/rooscape-nobench)."""
 from pathlib import Path
 
-APP = Path(__file__).resolve().parent.parent / "research/orb/renderer/src/academy"
+APP = Path(__file__).resolve().parent.parent / "web/map/renderer/src/academy"
 
 
 def test_the_replays_tab_lists_no_bench():

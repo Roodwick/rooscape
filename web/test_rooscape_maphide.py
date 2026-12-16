@@ -66,7 +66,7 @@ def test_the_hooks_are_in_upstreams_files():
     assert "                if not player and status == 200: d = rooscape_maphide.scrub(d)  # Rooscape\n" in serve
     assert serve.index("d = rooscape_maphide.scrub(d)") < serve.index("return (status if status in (200, 400, 404) else 502), json.dumps(d).encode()")
     assert "COPY web/rooscape_maphide.py ./" in (ROOT / "deploy/docker/Dockerfile").read_text()
-    app = (ROOT / "research/orb/renderer/src/academy/LiveMapApp.tsx").read_text()
+    app = (ROOT / "web/map/renderer/src/academy/LiveMapApp.tsx").read_text()
     assert "const total = live.roster.length; // Rooscape" in app
     assert 'fmt(w.id === live.world ? live.roster.length : w.players)' in app
     assert "fmt(w.players) :" not in app

@@ -33,7 +33,7 @@ class RooscapeMapHideTest {
     @Test fun theHooksAreInUpstreamsFiles() {
         val map = File("src/main/platform/live/LiveMap.kt").readText()
         assertTrue(map.contains("val visible = online.filter { !it.isInvisible && !RooscapeMapHide.hidden(it) } // Rooscape"))
-        assertTrue(map.contains("for (n in npcs) if (n.isActive && !n.isInvisible && !RooscapeMapHide.hidden(n.location)) { // Rooscape"))
+        assertTrue(map.contains("val awake = npcs.filter { it.isActive && !it.isInvisible && !RooscapeMapHide.hidden(it.location) } // Rooscape"))
         assertTrue(map.contains("val sent = generateSequence { shots.poll() }.filterNot { RooscapeMapHide.hidden(it) }.toList() // Rooscape"))
         assertTrue(map.contains("if (!RooscapeMapHide.onMap(key, synchronized(lock) { keys.lastOrNull { it.t <= now - DELAY_MS } })) return null // Rooscape"))
         // the website's second lock reads these borders: the zone must still be built from them

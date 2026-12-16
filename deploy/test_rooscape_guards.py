@@ -85,11 +85,11 @@ def test_the_name_is_rooscape_on_the_client_and_its_zips():
             assert "OSRS Academy" not in f.read_text(errors="replace"), f
     assert (ROOT / "client/friends/Rooscape.bat").is_file() and not (ROOT / "client/friends/OSRS Academy.bat").exists()
     just = text("client/justfile")
-    for zip_ in ("rooscape-windows-x64", "rooscape-mac-arm64", "rooscape-linux-x64"):
+    for zip_ in ("rooscape-windows-x64", "rooscape-mac", "rooscape-linux-x64"):
         assert zip_ in just, zip_
     assert "osrs-academy-windows" not in just and "osrs-academy-mac" not in just
     jar = text("server/src/main/platform/live/ClientJar.kt")
-    assert '"windows" to "rooscape-windows-x64.zip", "mac" to "rooscape-mac-arm64.zip", "linux" to "rooscape-linux-x64.zip"' in jar
+    assert '"windows" to "rooscape-windows-x64.zip", "mac" to "rooscape-mac.zip", "linux" to "rooscape-linux-x64.zip"' in jar
     assert "rooscape-[0-9a-z-]+[.]zip" in config.FILES
     assert "<title>{{title}} - Rooscape</title>" in text("web/pages/shell.html")
 

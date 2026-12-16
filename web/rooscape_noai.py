@@ -22,16 +22,16 @@ PAGES: dict[str, list[tuple[str, str]]] = {
         ("<th>Time</th><th>% AI / Bot</th>", "<th>Time</th>"),
     ],
     "player": [
-        ('Time</abbr></th><th><abbr title="The share of this XP gained with a model at the controls / with the player\'s own script">% AI / Bot</abbr></th>', "Time</abbr></th>"),
-        ("<th>Kills</th><th>With an AI</th>", "<th>Kills</th>"),
+        ('Time</abbr></th><th><abbr title="Share of XP gained with a model at the controls / with the player\'s own script">% AI / Bot</abbr></th>', "Time</abbr></th>"),
+        ("<th>Kills</th><th>With AI</th>", "<th>Kills</th>"),
     ],
     "account": [
         # the Agents section (players' own AIs), down to the ids site.js fills, which nobody sees
-        ('    <details class="sec" id="sec-agents" name="account">\n      <summary><h2>Agents</h2><span class="state" id="agents-state"></span></summary>\n      <p class="hint">Agents are programs you run on your own machines. Each plays the characters it made and those you hand it here; Take back returns one to you.</p>\n      <ul class="agents" id="agents"></ul>\n      <form id="account-give" class="account-form" novalidate>\n        <label for="give-character">Let an agent play one of your characters</label>\n        <select id="give-character" name="character"></select>\n        <label for="give-agent">The agent</label>\n        <select id="give-agent" name="agent"></select>\n        <p class="row"><button class="btn primary" type="submit">Hand it over</button></p>\n        <p class="msg" id="agents-msg" role="status" aria-live="polite"></p>\n      </form>\n    </details>\n',
+        ('    <details class="sec" id="sec-agents" name="account">\n      <summary><h2>Agents</h2><span class="state" id="agents-state"></span></summary>\n      <p class="hint">Agents are programs you run on your own machines. Each plays the characters it made and those you hand it here; Take back returns one to you.</p>\n      <ul class="agents" id="agents"></ul>\n      <form id="account-give" class="account-form" novalidate>\n        <label for="give-character">Character for an agent</label>\n        <select id="give-character" name="character"></select>\n        <label for="give-agent">Agent</label>\n        <select id="give-agent" name="agent"></select>\n        <p class="row"><button class="btn primary" type="submit">Hand over</button></p>\n        <p class="msg" id="agents-msg" role="status" aria-live="polite"></p>\n      </form>\n    </details>\n',
          '    <details class="sec" id="sec-agents" name="account" hidden><span id="agents-state"></span><ul id="agents"></ul>\n      <form id="account-give" hidden><select id="give-character" name="character"></select><select id="give-agent" name="agent"></select><p id="agents-msg"></p></form>\n    </details>\n'),
         ("every device and AI it signed in", "every device it signed in"),
-        ('<abbr title="Who plays it now: you at the game client, your AI, or nobody">Driving</abbr>',
-         '<abbr title="Who plays it now: you at the game client, or nobody">Driving</abbr>'),
+        ('<abbr title="Who plays it now: you at the game client, your AI or nobody">Driving</abbr>',
+         '<abbr title="Who plays it now: you at the game client or nobody">Driving</abbr>'),
     ],
     "admin": [("every device and AI it signed in", "every device it signed in")],
     "reset": [("Every remembered device and connected AI was signed out.", "Every remembered device was signed out.")],
@@ -54,7 +54,7 @@ SITE_JS: list[tuple[str, str]] = [
     ("const DRIVER = { you: 'You', ai: 'Your AI', nobody: 'Nobody' };", "const DRIVER = { you: 'You', ai: 'A bot', nobody: 'Nobody' };"),
     ("const RUNNER = { rl: 'RL', resident: 'AI', copilot: 'AI' };", "const RUNNER = { rl: 'trained bot', resident: 'resident bot', copilot: '' };"),
     # the "% AI / Bot" column (a model's play and a player's own script: neither exists here) leaves both boards
-    ("const SHARE = '<abbr title=\"The share of this XP gained with a model at the controls / with the player\\'s own script\">% AI / Bot</abbr>';", "const SHARE = '';"),
+    ("const SHARE = '<abbr title=\"Share of XP gained with a model at the controls / with the player\\'s own script\">% AI / Bot</abbr>';", "const SHARE = '';"),
     ("['Rank', 'Name', 'Wealth', 'Most valuable', SHARE]", "['Rank', 'Name', 'Wealth', 'Most valuable']"),
     (">Time</abbr>`, SHARE]);", ">Time</abbr>`]);"),
     ("</td><td>${share(r.ai, r.bot)}</td>` : `", "</td>` : `"),

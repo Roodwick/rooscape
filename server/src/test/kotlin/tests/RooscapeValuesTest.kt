@@ -43,7 +43,7 @@ import java.io.File
             File(DB).delete(); GEDB.init(DB)
             // GrandExchange.startup's steps, on a new world
             File(GE).deleteRecursively(); ServerConstants.GRAND_EXCHANGE_DATA_PATH = GE
-            Values.apply(); RooscapeValues.apply(); content.skill.herblore.Overload.price(); platform.scaling.Batching.apply()
+            Values.apply(); RooscapeValues.apply(); content.skill.herblore.Overload.price()
             Values.ensureGuides(); Values.resetGuides(); RooscapeValues.resetGuides(); BotMarket.correctOutliers()
         }
         @AfterAll @JvmStatic fun cleanup() { File(DB).delete(); File(GE).deleteRecursively() }
@@ -115,7 +115,7 @@ import java.io.File
     }
 
     @Test fun theGuidesAreSetOncePerVersionOfTheFile() {
-        val id = Items.AMULET_OF_GLORY4_1712
+        val id = 1702 // dragonstone amulet, one of the file's items (glory(4) left it: upstream orders charged forms now)
         val value = ItemDefinition.forId(id).value
         GEDB.run { conn -> conn.prepareStatement("UPDATE price_index SET value = ? WHERE item_id = ?").apply { setInt(1, value + 7); setInt(2, id); executeUpdate() } }
         RooscapeValues.resetGuides()
@@ -189,8 +189,9 @@ import java.io.File
         assertEquals(0, BotMarket.buyFrom(second), "the hour reset early")
         GameClock.reset(GameClock.millis() + 1)
         assertTrue(BotMarket.buyFrom(second) > 0, "the hour never reset")
-        // an offer priced over the bots' bid is not bought at all
-        assertEquals(0, BotMarket.buyFrom(offer(item, 1, true, uid = 8202, price = bid + 1)))
+        // an offer priced over what the bots ever pay (their ask: upstream's market makers may bid above the backstop's
+        // bid, never at their ask) is not bought at all
+        assertEquals(0, BotMarket.buyFrom(offer(item, 1, true, uid = 8202, price = BotMarket.ask(item) + 1)))
     }
 
     /** A rare the guide puts over the bots' selling limit is bought one an hour and never sold by them. */
