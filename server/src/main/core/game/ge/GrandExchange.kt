@@ -391,10 +391,12 @@ class GrandExchange : StartupListener, Commands {
     override fun startup(){
         GEDB.init()
         platform.market.Values.apply() // academy: the remapped item values (server/tools/market/values.py)
+        platform.market.RooscapeValues.apply() // Rooscape: its own item values over the remap's (RooscapeValues)
         content.skill.herblore.Overload.price() // academy: an overload's price is its ingredients' summed, before batching divides it
         platform.scaling.Batching.apply() // academy: batched products' values divided by the batch
         platform.market.Values.ensureGuides()
         platform.market.Values.resetGuides()
+        platform.market.RooscapeValues.resetGuides() // Rooscape: the guides of its own item values
         platform.market.BotMarket.correctOutliers() // academy: guide prices far below their reference (cowhide: 1 gp)
         platform.market.BotMarket.dropUnsoldStock() // academy: once: stock that was never for sale, before all of it sells
         boot()
