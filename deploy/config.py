@@ -924,6 +924,10 @@ def stale(c: dict, name: str, ref: str = "main") -> str:
 WEB_ABOUT = {"authentic": "2009's rates: about 1,500 hours to max.", "express": "About 30 hours to max, with every quest done.",
              "quest": "Timed quest speedruns with leaderboards.",
              "beta": "For testing new content and reproducing bug reports."}
+# Rooscape: its one world keeps upstream's key "express" and is no Express world (preset authentic: 1x XP, no quest
+# done for anyone), so that key's line is Rooscape's own (Toddwick, 2026-12-15; deploy/test_rooscape_about.py)
+ROOSCAPE_ABOUT = "2009's rates: 1x XP, and every quest is yours to do."
+WEB_ABOUT["express"] = ROOSCAPE_ABOUT
 # the public worlds in the hopper's order, and the boards the website's hiscores keep of each: Beta is a test world (its
 # characters are set up and reset for testing) and ranks nobody; Questing's characters are reset for every run, so its
 # boards are the speedruns
