@@ -8,3 +8,4 @@ Login screen: the world list's bar sits at the top of any window size
 Website: buttons no longer go blank after you go back a page
 Tutor jobs: 3 in any 24 hours, kept through restarts
 Grand Exchange: charged jewellery, worn Barrows pieces, kegs and tools priced right
+Random events: Molly's door lets you in to catch her twin
