@@ -416,8 +416,8 @@ def judge(v: View, known: set | None = None) -> list[dict]:
         add("trained", "warn", "Trained bots are going missing", f"{p[0]:.0f} trained bots online now, normally {p[1]:.0f}.")
     if (p := v.pair("fights")) and p[1] >= 20 and p[0] <= p[1] * 0.4:
         add("fights", "warn", "Far fewer fights are going on", f"{p[0]:.0f} fights now, normally {p[1]:.0f}: bots may be standing idle.")
-    if (p := v.pair("ge")) and p[1] > 0 and p[0] == 0:
-        add("ge", "warn", "Bots have stopped trading on the Grand Exchange", f"No coins moved by bot trades in the last hour; normally about {p[1]:,.0f} an hour.")
+    # "ge" (coins the bots paid people for their sell offers) is shown, never judged: it is 0 whenever nobody sells to
+    # the bots, so a quiet hour looked like bots that stopped trading (Toddwick, 2026-12-16: drop the warning)
     if (p := v.pair("seats")) and p[1] >= 2 and p[0] == 0:
         add("seats", "warn", "Trained bots have lost their seats", f"No bot is seated with the trained-bot server now, normally {p[1]:.0f}.")
     if len(v.hour) >= NEED_NOW and v.hour[-1].get("steps", 0) - v.hour[0].get("steps", 0) > 1000:
@@ -505,7 +505,7 @@ def vitals(v: View) -> str:
     lines = [f"Rooscape health watch, {time.strftime('%a %d %b %H:%M', time.localtime(v.now))}; up {s['up'] / 86400:.1f} days on {s.get('img', '?')}",
              f"tick mean {both('mean', '{:.1f}')} ms of {s.get('len', 600):.0f}, worst {both('worst')}, lag looks {sum(1 for x in v.hour if x.get('lag'))}/{len(v.hour)}",
              f"heap after GC {both('heap')} of {s.get('max', 0)} MB" + (f", {rise:+.0f} MB/day" if rise is not None else "") + f"; process {both('rss')} MB, threads {both('thr')}, files {both('fds')}",
-             f"bots {both('bots')}, trained {both('rl')}, fights {both('fights')}, people {s.get('people', 0)}, seats {both('seats')}, GE bot coins/h {both('ge')}",
+             f"bots {both('bots')}, trained {both('rl')}, fights {both('fights')}, people {s.get('people', 0)}, seats {both('seats')}, GE coins bots paid people/h {both('ge')}",
              f"errors/h {(v.rate('errs', v.hour) or 0) + (v.rate('excs', v.hour) or 0):.0f}" + (f" (normal {(v.rate('errs', v.ref) or 0) + (v.rate('excs', v.ref) or 0):.0f})" if v.judged else ""),
              f"machine: memory free {both('mem')}%, swap {both('swap')}%, load {both('load', '{:.2f}')}/core, pressure {both('psi', '{:.1f}')}, disk {both('disk')}%"]
     part = v.part() if v.judged else None

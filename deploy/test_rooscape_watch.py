@@ -71,7 +71,7 @@ def test_bots_that_go_missing_are_told_and_so_are_too_many():
     assert "more bots" in keys(m, week(4, bots=lambda d: int(735 + 80 * d)))["bots"]["title"]
     assert "trained" in keys(m, week(4, rl=lambda d: 16 if d < 2 else 5))
     assert "fights" in keys(m, week(4, fights=lambda d: 190 if d < 2 else 40))
-    assert "ge" in keys(m, week(4, ge=lambda d: 16000 if d < 2 else 0))
+    assert "ge" not in keys(m, week(4, ge=lambda d: 16000 if d < 2 else 0))   # shown, never judged: 0 when nobody sells
     assert "seats" in keys(m, week(4, seats=lambda d: 12 if d < 2 else 0))
 
 
