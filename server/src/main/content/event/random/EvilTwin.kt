@@ -71,7 +71,7 @@ object EvilTwin {
     private val ARRIVE = Location.create(1862, 5136, 0)
     private val PEN_SW = Location.create(1866, 5124, 0)
     private val PEN_NE = Location.create(1875, 5131, 0)
-    private val CAGE = Location.create(1873, 5137, 0)
+    private val CAGE = RooscapeEvilTwin.CAGE // Rooscape: the cage itself, not the floor beside the panel
     private val MOLLY_SIDE_OF_DOOR = Location.create(1863, 5137, 0)
     private val PEN_SIDE_OF_DOOR = Location.create(1865, 5137, 0)
 
@@ -86,7 +86,7 @@ object EvilTwin {
         // The twin and four civilians with other looks wander the pen.
         val others = (0 until LOOKS).filter { it != look }.shuffled().take(4)
         for (l in listOf(look) + others) {
-            val at = Location.create(RandomFunction.random(PEN_SW.x, PEN_NE.x + 1), RandomFunction.random(PEN_SW.y, PEN_NE.y + 1), 0)
+            val at = RooscapeEvilTwin.penTile(PEN_SW, PEN_NE) // Rooscape: nobody starts inside the cage
             RandomEventInstance.spawn(region, NPC(suspectFor(l)), local(player, at), Direction.SOUTH, 3)
         }
         setAttribute(player, ATTR_STATE, 0)
@@ -100,7 +100,7 @@ object EvilTwin {
     fun look(player: Player) = getAttribute(player, ATTR_LOOK, 0)
 
     fun door(player: Player) {
-        val onMollySide = player.location.x <= local(player, MOLLY_SIDE_OF_DOOR).x
+        val onMollySide = RooscapeEvilTwin.mollySide(player.location.x) // Rooscape: the door's own tile is Molly's side
         val molly = findLocalNPC(player, NPCs.MOLLY_3892 + look(player)) ?: NPC(NPCs.MOLLY_3892 + look(player))
         if (onMollySide) {
             if (state(player) == 0) { openDialogue(player, MollyWaitDialogue(), molly); return }
