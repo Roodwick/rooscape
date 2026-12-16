@@ -218,6 +218,7 @@ object KinshipClasses {
         val bought = Kin.values().filter { tier(p, it) > 0 }
         val list = quick(p).filter { it in bought }.ifEmpty { bought }.filter { it != current(p) }
         if (list.isEmpty()) { sendMessage(p, "You have no other class to switch to: customise the ring to buy one."); return }
+        if (list.size == 1) { say(p, switchTo(p, list[0]) ?: "Your ring of kinship is now a ${list[0].title.lowercase()} ring."); return } // Rooscape: a menu needs two choices, so the one other class is switched to at once
         pick(p, list.map { it.title }) { i -> say(p, switchTo(p, list[i]) ?: "Your ring of kinship is now a ${list[i].title.lowercase()} ring.") }
     }
 
