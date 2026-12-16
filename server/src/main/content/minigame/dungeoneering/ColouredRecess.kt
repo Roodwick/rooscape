@@ -58,6 +58,7 @@ class ColouredRecess(dungeon: Dungeon, room: Int) : PuzzleRoom(dungeon, room) {
         forceMove(p, p.location, stand, 0, 30, null, Dg.seq(MOVE))
         xp(p, Skills.STRENGTH)
         check()
+        RooscapeDg.later(2) { check() } // Rooscape: the block stands on its new tile only after its step, so the room looks again then
     }
 
     /** [p] takes a vial from the shelves: one of the four colours, asked. */
