@@ -65,4 +65,10 @@ class RooscapeDgPuzzlesTest {
         // not as the block's own task: that would take the place of the one that shuts its new tile
         assertFalse("runTask(n, 2)" in recess)
     }
+
+    @Test fun quick_switch_with_one_other_class_switches() {
+        val kinship = source("KinshipClasses.kt") ?: return
+        assertTrue("if (list.size == 1) { say(p, switchTo(p, list[0])" in kinship)
+        assertTrue(kinship.indexOf("if (list.size == 1) { say(p, switchTo(p, list[0])") < kinship.indexOf("pick(p, list.map { it.title })"), "before the menu is asked for")
+    }
 }

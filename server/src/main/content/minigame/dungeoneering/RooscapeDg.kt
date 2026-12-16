@@ -22,7 +22,8 @@ import core.game.world.GameWorld
  * And from the puzzle review of the same day: a chatbox menu holds two to five choices and opens nothing for any
  * other count, so the poltergeist room's six herbs could never be picked ([choose] pages them). A block of the
  * coloured recess room stands on its new tile only after its step, so a last push onto its recess left the room
- * unsolved ([later] has it look again).
+ * unsolved ([later] has it look again), and the ring's Quick-switch showed nothing with one other class to switch
+ * to (KinshipClasses).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
