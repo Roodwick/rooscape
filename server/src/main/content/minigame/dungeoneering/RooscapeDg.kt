@@ -4,6 +4,8 @@ import core.api.addDialogueAction
 import core.api.sendDialogueOptions
 import core.game.node.entity.Entity
 import core.game.node.entity.player.Player
+import core.game.system.task.Pulse
+import core.game.world.GameWorld
 
 /**
  * Rooscape: two of Daemonheim's rules that upstream's code states and then does not reach (found 2026-12-16).
@@ -18,7 +20,9 @@ import core.game.node.entity.player.Player
  * there: 1), and the ladder took the door's turn, so it stood back to front.
  *
  * And from the puzzle review of the same day: a chatbox menu holds two to five choices and opens nothing for any
- * other count, so the poltergeist room's six herbs could never be picked ([choose] pages them).
+ * other count, so the poltergeist room's six herbs could never be picked ([choose] pages them). A block of the
+ * coloured recess room stands on its new tile only after its step, so a last push onto its recess left the room
+ * unsolved ([later] has it look again).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
@@ -53,5 +57,13 @@ object RooscapeDg {
                 else -> then(i)
             }
         }
+    }
+
+    /**
+     * Runs [task] once, [ticks] ticks on, as the world's own task: a task given to an npc (runTask) takes the place of
+     * the one it already has, and a pushed block's is the one that shuts its new tile.
+     */
+    fun later(ticks: Int, task: () -> Unit) {
+        GameWorld.Pulser.submit(object : Pulse(ticks) { override fun pulse(): Boolean { task(); return true } })
     }
 }

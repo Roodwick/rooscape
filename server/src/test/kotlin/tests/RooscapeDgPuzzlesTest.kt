@@ -58,4 +58,11 @@ class RooscapeDgPuzzlesTest {
         assertTrue("RooscapeDg.choose(p, \"Which herb?\", Herb.values().map { it.title }) { take(p, Herb.values()[it]) } // Rooscape:" in poltergeist, "the herb patch pages its herbs")
         assertFalse("sendDialogueOptions(p, \"Which herb?\"" in poltergeist, "the six-line menu is gone")
     }
+
+    @Test fun a_moved_blocks_room_looks_again_once_it_has_stepped() {
+        val recess = source("ColouredRecess.kt") ?: return
+        assertTrue("RooscapeDg.later(2) { check() } // Rooscape:" in recess)
+        // not as the block's own task: that would take the place of the one that shuts its new tile
+        assertFalse("runTask(n, 2)" in recess)
+    }
 }
