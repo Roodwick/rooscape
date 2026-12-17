@@ -1,0 +1,11 @@
+# Rooscape: what players may notice after the Dungeoneering fixes of 2026-12-17. One line a change; # lines are not posted.
+# Posted to Discord's #updates by deploy/rooscape/updates-post.py, only after Toddwick approved the list.
+icon: dungeoneering
+Dungeoneering: elemental staves, bound ones too, count as endless runes in the spellbook
+Dungeoneering: the Drops panel shows every monster and boss, each drop with its picture
+Dungeoneering: eating food and drinking potions now make their sounds
+Dungeoneering: monsters and bosses now make sounds when they attack, are hit and die
+Dungeoneering: the start room's spare weapon is now one you can use in its style
+Dungeoneering: the toxin maze's toxin only hurts players still inside the maze
+Dungeoneering: the magical construct room always has a chisel by its crate of rocks
+Dungeoneering: the statue bridge now slides out when the statue reaches its plate
