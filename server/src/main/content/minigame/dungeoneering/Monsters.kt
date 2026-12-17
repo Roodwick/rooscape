@@ -34,6 +34,7 @@ class DungeonMonster(id: Int, location: Location?, val dungeon: Dungeon? = null,
     }
 
     override fun getSwingHandler(swing: Boolean): CombatSwingHandler = fight?.handler ?: super.getSwingHandler(swing)
+    override fun getAudio(index: Int): core.game.node.entity.player.link.audio.Audio? = RooscapeDgSounds.audio(name, index) ?: super.getAudio(index) // Rooscape: its kind's sounds; none of 601's npcs had any
 
     /**
      * A floor's monster fights only who stands in its own room, and is fought only from there: a door between two rooms
