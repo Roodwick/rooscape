@@ -56,6 +56,11 @@ import core.game.world.map.RegionManager
  *
  * And a floor's kit put on all it could, so at complexity 3 (armour but no weapon) the pickaxe went into the weapon
  * slot; the pages give the kit to the pack, and Rooscape wears its armour and weapon only ([worn]).
+ *
+ * And Toddwick's pick of 2026-12-17 (the later rule over the launch pages): from complexity 3 "a small selection of
+ * weapons is available from the resource tables", and from 4 "a small selection of weapons and armor" (RuneHQ; 2011.rs
+ * and tip.it the same). No guide gives counts or tiers; Rooscape lays two weapons a member, and two pieces of armour a
+ * member from 4, of the first tier, on the floor round the start room's middle ([table], [lay]).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
@@ -70,6 +75,38 @@ object RooscapeDg {
     /** Whether the kit's [name] is put on as it is given: armour and weapons, not the floor's tools. */
     @JvmStatic fun worn(name: String): Boolean = TOOLS.none { name.endsWith(it) }
     private val TOOLS = listOf("hatchet", "pickaxe", "Hammer", "Tinderbox")
+
+    /** The start room's weapons: each a stack of obj names and counts (a bow with its arrows, a staff with runes). */
+    val TABLE_WEAPONS: List<List<Pair<String, Int>>> = ResourceListeners.WEAPONS.map { listOf("${Supplies.METALS[0]} $it" to 1) } + listOf(
+        listOf("${Supplies.WOODS[0]} shortbow" to 1, "${Supplies.METALS[0]} arrows" to 100),
+        listOf("${Supplies.WOODS[0]} longbow" to 1, "${Supplies.METALS[0]} arrows" to 100),
+        listOf("${Supplies.WOODS[0]} staff" to 1, "Air rune" to 100, "Mind rune" to 75))
+
+    /** The start room's armour, of every style. */
+    val TABLE_ARMOUR: List<String> = listOf("full helm", "platebody", "chainbody", "platelegs", "kiteshield", "gauntlets", "boots").map { "${Supplies.METALS[0]} $it" } +
+        listOf("coif", "body", "chaps", "vambraces").map { "${Supplies.LEATHERS[0]} $it" } +
+        listOf("hood", "robe top", "robe bottom", "gloves", "shoes").map { "${Supplies.CLOTHS[0]} $it" }
+
+    /** What the start room holds at [complexity] for a party of [party]: nothing below 3, weapons from 3, armour too from 4. */
+    @JvmStatic fun table(complexity: Int, party: Int, rnd: kotlin.random.Random = kotlin.random.Random): List<Pair<String, Int>> {
+        if (complexity < 3) return emptyList()
+        val out = ArrayList<Pair<String, Int>>()
+        repeat(party.coerceIn(1, 5)) {
+            repeat(2) { out += TABLE_WEAPONS.random(rnd) }
+            if (complexity >= 4) repeat(2) { out += TABLE_ARMOUR.random(rnd) to 1 }
+        }
+        return out
+    }
+
+    /** Lays [d]'s start room's [table] on the open tiles nearest its middle, the middle itself left clear. */
+    @JvmStatic fun lay(d: Dungeon) {
+        val items = table(d.settings.complexity, d.players.size).mapNotNull { (n, c) -> Supplies.byName[n]?.let { it to c } }
+        if (items.isEmpty()) return
+        val tiles = (1..14).flatMap { x -> (1..14).map { y -> x to y } }.filter { it != 7 to 7 }
+            .sortedBy { (x, y) -> (x - 7) * (x - 7) + (y - 7) * (y - 7) }.map { (x, y) -> d.map.tile(d.layout.start, x, y) }
+            .filter { !Bosses.blocked(it) }
+        items.forEachIndexed { i, (id, c) -> tiles.getOrNull(i)?.let { DungeonDrops.place(id, c, it) } }
+    }
 
     /** The ladder's rotation in the wall on [side] of the boss room: the Strange wall's, a half turn from a door's. */
     @JvmStatic fun ladderRotation(side: Side): Int = (side.ordinal + 3) and 3

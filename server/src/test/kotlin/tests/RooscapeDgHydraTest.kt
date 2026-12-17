@@ -37,3 +37,32 @@ class RooscapeDgKitTest {
         org.junit.jupiter.api.Assertions.assertTrue("RooscapeDg.worn(name)) equip(p, id) else addItemOrDrop(p, id, n) // Rooscape:" in f.readText())
     }
 }
+
+/** Rooscape: the start room's weapons from complexity 3, armour too from 4, two of each a member. */
+class RooscapeDgTableTest {
+    private val names: Set<String> by lazy {
+        val f = listOf("data/configs/item_configs.json", "server/data/configs/item_configs.json").map(::File).first { it.isFile }
+        (JSONParser().parse(f.readText()) as JSONArray).mapNotNull { (it as JSONObject)["name"] as? String }.toSet()
+    }
+
+    @Test fun the_table_follows_complexity_and_party() {
+        val r = kotlin.random.Random(7)
+        assertEquals(0, content.minigame.dungeoneering.RooscapeDg.table(1, 1, r).size)
+        assertEquals(0, content.minigame.dungeoneering.RooscapeDg.table(2, 3, r).size)
+        val three = content.minigame.dungeoneering.RooscapeDg.table(3, 1, r)
+        assertEquals(0, three.count { (n, _) -> n in content.minigame.dungeoneering.RooscapeDg.TABLE_ARMOUR }, "no armour at 3")
+        assertEquals(2, three.count { (n, c) -> c == 1 && n !in content.minigame.dungeoneering.RooscapeDg.TABLE_ARMOUR && !n.endsWith("rune") && !n.endsWith("arrows") }, "two weapons a member")
+        val four = content.minigame.dungeoneering.RooscapeDg.table(4, 2, r)
+        assertEquals(4, four.count { (n, _) -> n in content.minigame.dungeoneering.RooscapeDg.TABLE_ARMOUR }, "two pieces of armour a member at 4")
+    }
+
+    @Test fun every_item_is_a_real_obj() {
+        val all = content.minigame.dungeoneering.RooscapeDg.TABLE_WEAPONS.flatten().map { it.first } + content.minigame.dungeoneering.RooscapeDg.TABLE_ARMOUR
+        for (n in all) org.junit.jupiter.api.Assertions.assertTrue(n in names, n)
+    }
+
+    @Test fun the_marked_line_is_in_upstreams_file() {
+        val f = listOf("src/main/content/minigame/dungeoneering/Dungeon.kt", "server/src/main/content/minigame/dungeoneering/Dungeon.kt").map(::File).firstOrNull { it.isFile } ?: return
+        org.junit.jupiter.api.Assertions.assertTrue("RooscapeDg.lay(this) // Rooscape:" in f.readText())
+    }
+}

@@ -57,6 +57,7 @@ class Dungeon(val settings: DungeonSettings, party: List<Player>, val seed: Long
         map.regions.forEach { it.regionZones.add(RegionZone(zone, borders)) }
         open(layout.start)
         players.forEach { enter(it) }
+        RooscapeDg.lay(this) // Rooscape: the start room's weapons (and armour) from complexity 3, as from 2011
         BloodNecklace.start(this)
         DaemonheimTasks.start(this)
         startedAt = GameWorld.ticks
