@@ -148,8 +148,9 @@ object RooscapeDgStart {
     fun gearSpots(t: Tables): List<Pair<Pair<Int, Int>, List<Pair<String, Int>>>> =
         listOf(SIDE[0] to t.armour, SIDE[1] to t.primary, SIDE[2] to t.secondary, SIDE[3] to t.tools).filter { it.second.isNotEmpty() }
 
-    /** Each kind of fish on its own middle-table tile, in turn. */
-    fun foodSpots(t: Tables): List<Pair<Pair<Int, Int>, Pair<String, Int>>> = t.food.mapIndexed { i, f -> MIDDLE[i % MIDDLE.size] to f }
+    /** Each fish on a middle-table tile of its own picking: (tile, (fish, how many there)). */
+    fun foodSpots(t: Tables, rnd: Random = Random): List<Pair<Pair<Int, Int>, Pair<String, Int>>> =
+        t.food.flatMap { (n, c) -> List(c) { MIDDLE.random(rnd) to n } }.groupingBy { it }.eachCount().map { (k, c) -> k.first to (k.second to c) }
 
     /** What [d] asks for: a pickaxe, a hatchet, an anti-dragon shield. */
     fun needs(d: Dungeon): Needs {

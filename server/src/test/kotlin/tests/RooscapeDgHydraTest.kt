@@ -73,6 +73,17 @@ class RooscapeDgTableTest {
         }
     }
 
+    @Test fun each_fish_lands_on_a_random_tile_of_the_middle_table() {
+        val t = S.high(stats(40, 40, 40, 1, 1, hp = 70), content.minigame.dungeoneering.RooscapeDgStart.Needs(), kotlin.random.Random(5))
+        val layouts = (0 until 50).map { seed ->
+            val f = S.foodSpots(t, kotlin.random.Random(seed))
+            org.junit.jupiter.api.Assertions.assertTrue(f.all { it.first in S.MIDDLE })
+            assertEquals(t.food.sumOf { it.second }, f.sumOf { it.second.second }, "every fish laid")
+            f.toSet()
+        }.toSet()
+        org.junit.jupiter.api.Assertions.assertTrue(layouts.size > 40, "the tiles differ floor to floor: ${layouts.size} of 50")
+    }
+
     @Test fun tools_and_the_shield_only_where_the_floor_asks() {
         val t = S.high(stats(1, 1, 1, 99, 1, mi = 61, wc = 35), content.minigame.dungeoneering.RooscapeDgStart.Needs(true, true, true), kotlin.random.Random(1))
         assertEquals(listOf("Fractite pickaxe", "Bathus hatchet", "Anti-dragon shield", S.COINS), t.tools.map { it.first })
