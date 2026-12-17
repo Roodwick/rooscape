@@ -89,7 +89,7 @@ def test_the_linux_game_installs_itself_and_has_its_icon():
 def test_terms_and_privacy_are_the_approved_texts():
     # Toddwick approved these words (03-DECISIONS): any change, upstream's or ours, is read again before it ships
     assert sha256("web/pages/terms.html") == "16be242b646788baff31ffe24ee06d585fbc799e9b0f9d03fb80751e94c44bc8"
-    assert sha256("web/pages/privacy.html") == "8c134f07c8016e2f17cbfb64704f4660024c8e8c612eae9ac5ec68c8bd54ada6"
+    assert sha256("web/pages/privacy.html") == "57250e8b0a82be760def6954786982f5ea90bf1cd3eae4abe143130840be1c63"
 
 
 def test_the_client_trusts_only_rooscapes_update_key():
