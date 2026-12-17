@@ -38,26 +38,27 @@ class RooscapeDgKitTest {
     }
 }
 
-/** Rooscape: the start room's weapons from complexity 3, armour too from 4, two of each a member. */
+/** Rooscape: the start room lays a set of every combat style for each member, at every complexity; the pack keeps no gear. */
 class RooscapeDgTableTest {
     private val names: Set<String> by lazy {
         val f = listOf("data/configs/item_configs.json", "server/data/configs/item_configs.json").map(::File).first { it.isFile }
         (JSONParser().parse(f.readText()) as JSONArray).mapNotNull { (it as JSONObject)["name"] as? String }.toSet()
     }
 
-    @Test fun the_table_follows_complexity_and_party() {
-        val r = kotlin.random.Random(7)
-        assertEquals(0, content.minigame.dungeoneering.RooscapeDg.table(1, 1, r).size)
-        assertEquals(0, content.minigame.dungeoneering.RooscapeDg.table(2, 3, r).size)
-        val three = content.minigame.dungeoneering.RooscapeDg.table(3, 1, r)
-        assertEquals(0, three.count { (n, _) -> n in content.minigame.dungeoneering.RooscapeDg.TABLE_ARMOUR }, "no armour at 3")
-        assertEquals(2, three.count { (n, c) -> c == 1 && n !in content.minigame.dungeoneering.RooscapeDg.TABLE_ARMOUR && !n.endsWith("rune") && !n.endsWith("arrows") }, "two weapons a member")
-        val four = content.minigame.dungeoneering.RooscapeDg.table(4, 2, r)
-        assertEquals(4, four.count { (n, _) -> n in content.minigame.dungeoneering.RooscapeDg.TABLE_ARMOUR }, "two pieces of armour a member at 4")
+    @Test fun every_member_gets_a_set_of_each_style() {
+        val one = content.minigame.dungeoneering.RooscapeDg.table(1).map { it.first }
+        for (n in listOf("Novite platebody", "Novite warhammer", "Protoleather body", "Tangle gum shortbow", "Novite arrows", "Salve robe top", "Tangle gum staff", "Air rune"))
+            org.junit.jupiter.api.Assertions.assertTrue(n in one, n)
+        assertEquals(3 * one.size, content.minigame.dungeoneering.RooscapeDg.table(3).size, "a set a member")
+    }
+
+    @Test fun the_pack_keeps_no_gear() {
+        val f = listOf("src/main/content/minigame/dungeoneering/Supplies.kt", "server/src/main/content/minigame/dungeoneering/Supplies.kt").map(::File).firstOrNull { it.isFile } ?: return
+        org.junit.jupiter.api.Assertions.assertTrue("val armour = false; val weapons = false // Rooscape:" in f.readText())
     }
 
     @Test fun every_item_is_a_real_obj() {
-        val all = content.minigame.dungeoneering.RooscapeDg.TABLE_WEAPONS.flatten().map { it.first } + content.minigame.dungeoneering.RooscapeDg.TABLE_ARMOUR
+        val all = content.minigame.dungeoneering.RooscapeDg.TABLE_SET.map { it.first }
         for (n in all) org.junit.jupiter.api.Assertions.assertTrue(n in names, n)
     }
 

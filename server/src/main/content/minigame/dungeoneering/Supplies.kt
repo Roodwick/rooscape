@@ -71,7 +71,7 @@ object Supplies {
     fun kit(p: Player, s: DungeonSettings): List<Pair<String, Int>> {
         val melee = maxOf(getStatLevel(p, Skills.ATTACK), getStatLevel(p, Skills.STRENGTH))
         val ranged = getStatLevel(p, Skills.RANGE); val magic = getStatLevel(p, Skills.MAGIC)
-        val armour = s.complexity <= 3; val weapons = s.complexity <= 2
+        val armour = false; val weapons = false // Rooscape: the start room lays every style's gear instead, for each to pick (RooscapeDg.table)
         val kit = ArrayList<Pair<String, Int>>()
         when {
             magic > melee && magic >= ranged -> {
