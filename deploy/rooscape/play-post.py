@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Rooscape: the one welcome message of Discord's #play-rooscape channel, with the links a new player needs.
+"""Rooscape: the welcome message of Discord's #play-rooscape channel, with the links a new player needs, and the rules.
 
     python3 deploy/rooscape/play-post.py --show     what would be posted, nothing sent
     python3 deploy/rooscape/play-post.py            posts it, once
     python3 deploy/rooscape/play-post.py --update   rewrites that same message in place (after a change of wording here)
+    ... --rules                                     the same for the second message, the server's rules (RULES)
 
 Run on toddserver as rooscape, by hand, and only after Toddwick has seen and approved the message: nothing posts by
 itself, no cron line calls this. The message is one embed (card): three steps to start playing (create an account,
@@ -16,7 +17,8 @@ The channel's webhook address is a secret: it is the one line of <data_dir>/play
 deploy/rooscape/play-secret.sh, never printed and never in the tree. Before posting, the webhook is asked which channel
 it posts to, and #updates or #game-feed (OTHERS) are refused. The channel has ONE such message: where it went is kept
 in <data_dir>/play-posted.json (channel and message id, no secret), a second run says so and sends nothing, and
---update edits that message where it is, so the channel never fills with copies. Python's own library only.
+--update edits that message where it is, so the channel never fills with copies. The rules message is kept the same way
+under that file's "rules" key. Python's own library only.
 """
 
 from __future__ import annotations
@@ -33,6 +35,12 @@ OTHERS = {"1582405486366425170": "#updates", "1582429900726345908": "#game-feed"
 REPO = "https://github.com/Roodwick/rooscape"
 ICON = "quest"  # /icon/quest.png: the quest tab's star
 PICTURE = "/static/reel/player-poster.jpg"  # the home page's picture
+RULES = ("Do not doxx people or make threats of violence or harm.",  # Toddwick's words, 2026-12-17
+         "Do not exploit bugs.",
+         "Do not advertise other servers.",
+         "Do not use autoclickers, macros, or bots/automation of any kind.",
+         "Do not bypass AFK logout timers.")
+RULES_ITEM = 3840  # /icon/item/3840.png: the Holy book
 AGENT = {"User-Agent": "rs-monitor"}  # Discord refuses urllib's own
 
 _spec = importlib.util.spec_from_file_location("alert_embeds", Path(__file__).resolve().parent / "alert_embeds.py")
@@ -67,6 +75,15 @@ def card(site: str) -> dict:
     return e
 
 
+def rules_card(site: str) -> dict:
+    """The second message: the server's rules, numbered, in the welcome message's style."""
+    rules = "Keep Rooscape fair and friendly for everyone.\n\n" + "\n".join(f"**{n}.** {rule}" for n, rule in enumerate(RULES, 1))
+    e = embeds.embed("Rooscape rules", embeds.GOLD, site, rules, footer="Thanks for keeping Rooscape fair")
+    e["thumbnail"] = {"url": f"{site}/icon/item/{RULES_ITEM}.png"}
+    e.pop("timestamp", None)  # a standing message, not an event
+    return e
+
+
 def webhook(data: Path) -> str:
     try:
         return (data / "play-webhook").read_text().strip()
@@ -91,26 +108,29 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data", type=Path, default=Path("/home/rooscape/osrs-academy"), help="the host's data folder")
     ap.add_argument("--show", action="store_true", help="print what would be posted and send nothing")
     ap.add_argument("--update", action="store_true", help="rewrite the message posted before, in place")
+    ap.add_argument("--rules", action="store_true", help="the rules message instead of the welcome message")
     a = ap.parse_args(argv)
     site = site_of(a.data)
     if not site:
         print("play-post: the website's address is not known (monitor.json's name): nothing sent", file=sys.stderr)
         return 1
-    e = card(site)
+    e = rules_card(site) if a.rules else card(site)
+    what = "rules message" if a.rules else "welcome message"
     if a.show:
         print(json.dumps(e, indent=1))
         print("play-post: shown only, nothing sent")
         return 0
     seen_file = a.data / "play-posted.json"
     try:
-        seen = json.loads(seen_file.read_text())
+        whole = json.loads(seen_file.read_text())
     except (OSError, ValueError):
-        seen = {}
+        whole = {}
+    seen = whole.get("rules", {}) if a.rules else whole
     if a.update and not seen.get("message"):
         print("play-post: nothing was posted before, so there is nothing to update: run without --update", file=sys.stderr)
         return 1
     if seen.get("message") and not a.update:
-        print("play-post: the welcome message was posted before: nothing sent (--update rewrites it in place)", file=sys.stderr)
+        print(f"play-post: the {what} was posted before: nothing sent (--update rewrites it in place)", file=sys.stderr)
         return 1
     hook = webhook(a.data)
     if not embeds.is_discord(hook):
@@ -137,10 +157,14 @@ def main(argv: list[str] | None = None) -> int:
         seen = {"channel": where, "message": message, "posted": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     else:
         seen["updated"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    if a.rules:
+        whole["rules"] = seen
+    else:
+        seen = {**whole, **seen}
     tmp = seen_file.with_suffix(".json.new")
-    tmp.write_text(json.dumps(seen, indent=1) + "\n")
+    tmp.write_text(json.dumps(whole if a.rules else seen, indent=1) + "\n")
     tmp.replace(seen_file)
-    print("play-post: " + ("the welcome message is rewritten in place" if a.update else "posted to #play-rooscape"))
+    print(f"play-post: the {what} is " + ("rewritten in place" if a.update else "posted to #play-rooscape"))
     return 0
 
 
