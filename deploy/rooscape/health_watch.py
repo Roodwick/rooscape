@@ -71,6 +71,8 @@ EMERGENCY_LOOKS = 3
 EMERGENCY_APART_S = 6 * 3600
 EMERGENCY_WARN_S = 600
 QUIET_FROM, QUIET_TO = (2, 0), (4, 30)  # local time: the host's own maintenance, no emergency restart
+SWAPIN_KB_S = 256        # swap read back in, kB/s over the last hour: programs are waiting on the disk for their memory
+GAME_SWAP_MB = 256       # the game's own memory out in swap: its memory cleaning would have to read it back
 MAX_UP_DAYS = 8          # past this the Monday restart was missed
 SUMMARY_AT = (2, 15)     # local, every day: the game's health in short, beside the recap (Mondays: before the restart)
 RESTART = "ssh -t toddserver 'sudo -iu rooscape /home/rooscape/rooscape-src/deploy/rooscape/nightly-restart.sh restart'"
@@ -150,6 +152,8 @@ def proc_of(pid: int) -> dict:
                 out["rss"] = int(line.split()[1]) // 1024
             elif line.startswith("Threads:"):
                 out["thr"] = int(line.split()[1])
+            elif line.startswith("VmSwap:"):
+                out["wswap"] = int(line.split()[1]) // 1024
     except (OSError, ValueError, IndexError):
         pass
     try:
@@ -167,6 +171,12 @@ def host(data: Path) -> dict:
         if mem.get("SwapTotal"):
             out["swap"] = round(100 * (mem["SwapTotal"] - mem["SwapFree"]) / mem["SwapTotal"], 1)
     except (OSError, KeyError, ValueError, IndexError):
+        pass
+    try:  # swap read back in since the machine started (kB); the rules take its rise over the last hour
+        m = re.search(r"^pswpin (\d+)$", Path("/proc/vmstat").read_text(), re.M)
+        if m:
+            out["swin"] = int(m[1]) * os.sysconf("SC_PAGE_SIZE") // 1024
+    except (OSError, ValueError):
         pass
     try:
         out["load"] = round(os.getloadavg()[1] / (os.cpu_count() or 1), 3)
@@ -333,6 +343,13 @@ class View:
         den = sum((p[0] - mx) ** 2 for p in pts)
         return 86400 * sum((p[0] - mx) * (p[1] - my) for p in pts) / den if den else None
 
+    def per_s(self, key: str) -> float | None:
+        """A counter's rise a second over the last hour; None when unknown or when it went back (the machine restarted)."""
+        pts = [(s["t"], s[key]) for s in self.hour if s.get(key) is not None]
+        if len(pts) < 2 or pts[-1][0] <= pts[0][0] or pts[-1][1] < pts[0][1]:
+            return None
+        return (pts[-1][1] - pts[0][1]) / (pts[-1][0] - pts[0][0])
+
     def rate(self, key: str, of: list[dict]) -> float | None:
         """The number's sum an hour over the looks given."""
         vals = [s[key] for s in of if s.get(key) is not None]
@@ -454,8 +471,15 @@ def judge(v: View, known: set | None = None) -> list[dict]:
     # the machine
     if (c := v.cur("psi")) is not None and c >= 5:
         add("pressure", "warn", "The machine is short of memory", f"Programs waited for memory {c:.0f}% of the last five minutes.")
-    if (p := v.pair("swap")) and p[0] >= p[1] + 20:
-        add("swap", "warn", "The machine is swapping more", f"{p[0]:.0f}% of swap in use now, normally {p[1]:.0f}%.")
+    # swap is judged by what hurts: memory read back in, and the game's own memory out in swap. How full the swap is
+    # says little: it is the whole machine's (other games, builds) and idle pages stay there for days (Toddwick,
+    # 2026-12-17: judge real swapping only)
+    if (c := v.per_s("swin")) is not None and c >= SWAPIN_KB_S and len(v.hour) >= NEED_NOW:
+        add("swap", "warn", "The machine is swapping", f"Memory is being read back in from swap at {c:,.0f} kB/s over the last hour"
+            f" ({c * 3600 / 1024:,.0f} MB in all): programs are waiting on the disk for it.")
+    if (c := v.cur("wswap")) is not None and c >= GAME_SWAP_MB:
+        add("gameswap", "warn", "Part of the game's memory is in swap", f"{c:,.0f} MB of the game server's memory is out in swap:"
+            " its memory cleaning has to read it back, which can make ticks slow.")
     if (p := v.pair("load")) and p[0] >= max(p[1] * 3, 0.5):
         add("load", "warn", "The machine is busier than normal", f"Load is {100 * p[0]:.0f}% of the cores now, normally {100 * p[1]:.0f}%.")
     disk, rise = last.get("disk"), v.slope("disk", 3 * 86400)
@@ -488,6 +512,10 @@ def emergency(v: View, state: dict, data: Path) -> str:
 
 # ---- telling --------------------------------------------------------------------------------------------------------
 
+def fmt_rate(r: float | None) -> str:
+    return "?" if r is None else f"{r:,.0f}"
+
+
 def vitals(v: View) -> str:
     """The numbers in one block, for pasting in the Rooscape project."""
     s = v.last
@@ -507,7 +535,7 @@ def vitals(v: View) -> str:
              f"heap after GC {both('heap')} of {s.get('max', 0)} MB" + (f", {rise:+.0f} MB/day" if rise is not None else "") + f"; process {both('rss')} MB, threads {both('thr')}, files {both('fds')}",
              f"bots {both('bots')}, trained {both('rl')}, fights {both('fights')}, people {s.get('people', 0)}, seats {both('seats')}, GE coins bots paid people/h {both('ge')}",
              f"errors/h {(v.rate('errs', v.hour) or 0) + (v.rate('excs', v.hour) or 0):.0f}" + (f" (normal {(v.rate('errs', v.ref) or 0) + (v.rate('excs', v.ref) or 0):.0f})" if v.judged else ""),
-             f"machine: memory free {both('mem')}%, swap {both('swap')}%, load {both('load', '{:.2f}')}/core, pressure {both('psi', '{:.1f}')}, disk {both('disk')}%"]
+             f"machine: memory free {both('mem')}%, swap {both('swap')}%, swap in {fmt_rate(v.per_s('swin'))} kB/s, game in swap {both('wswap')} MB, load {both('load', '{:.2f}')}/core, pressure {both('psi', '{:.1f}')}, disk {both('disk')}%"]
     part = v.part() if v.judged else None
     if part and part[1] - part[2] >= 1:
         lines.append(f"tick part grown most: {part[0]} {part[2]:.1f} -> {part[1]:.1f} ms")

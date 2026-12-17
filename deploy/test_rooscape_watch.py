@@ -27,7 +27,7 @@ def week(days=4.0, now=NOW, **drift):
     start, out = now - days * 86400, []
     base = {"len": 600, "mean": 23.0, "worst": 55, "lag": 0, "people": 2, "bots": 735, "rl": 16, "fights": 190, "heap": 1000, "used": 1500,
             "max": 6144, "rss": 4200, "thr": 341, "fds": 800, "q": 10, "qold": 200, "plan": 0, "planms": 6.0, "seats": 12, "ge": 16000,
-            "errs": 1, "excs": 0, "kinds": {"[Thing]": 1}, "mem": 63.0, "swap": 40.0, "load": 0.05, "psi": 0.0, "disk": 5.0, "game": True, "feed": True,
+            "errs": 1, "excs": 0, "kinds": {"[Thing]": 1}, "mem": 63.0, "swap": 40.0, "wswap": 70, "swin": 0, "load": 0.05, "psi": 0.0, "disk": 5.0, "game": True, "feed": True,
             "upd": False, "img": "abc", "parts": {"pulses": 8.5, "npcs": 2.4, "gc_pause": 0.2}}
     t = start + 300
     while t <= now:
@@ -94,7 +94,12 @@ def test_errors_threads_and_the_machine():
     assert "files" in keys(m, week(4, fds=lambda d: 800 + 400 * d))
     assert "rss" in keys(m, week(4, rss=lambda d: 4200 + 1500 * d))
     assert "pressure" in keys(m, week(4, psi=lambda d: 0 if d < 3.9 else 12.0))
-    assert "swap" in keys(m, week(4, swap=lambda d: 40 + 8 * d))
+    assert "swap" not in keys(m, week(4, swap=lambda d: 12 if d < 3 else 60))   # a fuller swap alone is not swapping
+    assert "swap" in keys(m, week(4, swin=lambda d: int(d * 86400 * 300)))     # 300 kB/s read back in, all the time
+    assert "swap" not in keys(m, week(4, swin=lambda d: int(d * 86400 * 30)))  # 30 kB/s: a page now and then
+    assert "swap" not in keys(m, week(4, swin=lambda d: 1000 if d < 3.95 else 5))  # the machine restarted: counter went back
+    assert "gameswap" in keys(m, week(4, wswap=lambda d: 72 if d < 3.9 else 600))
+    assert "gameswap" not in keys(m, week(4, wswap=lambda d: 72))
     assert "load" in keys(m, week(4, load=lambda d: 0.05 if d < 3 else 0.8))
     assert "disk" in keys(m, week(5, disk=lambda d: 60 + 2 * d))
     assert "uptime" in keys(m, week(8.2))
@@ -304,6 +309,7 @@ def test_one_look_reads_the_world_docker_and_the_log(tmp_path, monkeypatch):
     assert (s["bots"], s["rl"], s["fights"], s["heap"], s["mean"], s["ge"], s["late"], s["seats"]) == (735, 16, 196, 1001, 22.8, 16808, 3, 12)
     assert s["parts"] == {"pulses": 8.5, "gc_pause": 0.2} and (s["errs"], s["excs"]) == (1, 1) and s["kinds"] == {"[BotTrade]": 1, "NullPointerException": 1}
     assert s["rss"] > 0 and s["thr"] >= 1 and "mem" in s and "load" in s
+    assert s["wswap"] >= 0 and s["swin"] >= 0   # the game's own swap and the machine's swap read back in
     srv.shutdown()
     docker.write_text("#!/bin/sh\nexit 1\n")
     assert m.look(tmp_path, "express", 0, started) == {"t": started}   # no such container: a look with nothing in it
