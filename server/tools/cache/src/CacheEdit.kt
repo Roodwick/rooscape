@@ -63,6 +63,7 @@ fun main(args: Array<String>) {
     editRs2013Squares(root, dryRun)
     editRs575(root, dryRun)
     editRs601(root, dryRun)
+    editStillBridges(root, dryRun) // Rooscape: the statue bridge laid out across its gap once pushed (RooscapeStillBridges.kt)
     editWorldMapSquares(root, dryRun)
     editWorldMapLabels(root, dryRun)
     editInterfaces(root, dryRun)

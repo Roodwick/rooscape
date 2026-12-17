@@ -106,6 +106,16 @@ object RooscapeDg {
     @JvmStatic fun boundStaff(rune: Int, weapon: Int): Boolean = BOUND_STAVES[rune]?.contains(weapon) == true
 
     /**
+     * The statue bridge laid out across its gap, by theme (Theme.ordinal): Frozen's and Warped's bridges are 634's, held in
+     * a pose that stacks the bridge at the near edge, and the cache tool's twin of each (server/tools/cache/src/
+     * RooscapeStillBridges.kt, keep the ids in step) is the bridge out and walkable. The other themes' bridges hold no pose.
+     */
+    val STILL_BRIDGES = mapOf(Theme.FROZEN.ordinal to 65399, Theme.WARPED.ordinal to 65398)
+
+    /** Our loc that statue bridge [bridge] becomes once slid out, or null for one already drawn out. */
+    @JvmStatic fun stillBridge(bridge: Int): Int? = STILL_BRIDGES[Dg.themeOf(bridge)]
+
+    /**
      * Where the [n]th key (from 0) of a room lies, [first] being the room's key tile: the first there, each further one
      * on an open tile of its own close by in the same room, so keys never lie stacked (wiki Dungeoneering/Rooms: a room
      * holds one or two keys).

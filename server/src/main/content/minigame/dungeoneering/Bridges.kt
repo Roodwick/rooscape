@@ -341,6 +341,8 @@ class StatueBridge(dungeon: Dungeon, room: Int) : PuzzleRoom(dungeon, room) {
         forceMove(p, p.location, p.location.transform(dx, dy, 0), 0, 30, null, PUSH)
         if (locs(PLATE).any { it.location == to }) {
             for (b in locs(BRIDGE)) {
+                val out = RooscapeDg.stillBridge(b.id) // Rooscape: its slide plays only the held pose, so the bridge laid out takes its place
+                if (out != null) { SceneryBuilder.replace(b, b.transform(out)); continue }
                 animateScenery(b, Dg.seq(SLIDE))
                 // the bridge's own tiles open once it is out
                 for (x in 0 until b.sizeX) for (y in 0 until b.sizeY) RegionManager.removeClippingFlag(b.location.transform(x, y, 0), false, BLOCKED)
