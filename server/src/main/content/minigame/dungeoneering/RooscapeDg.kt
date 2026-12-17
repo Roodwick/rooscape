@@ -49,6 +49,12 @@ object RooscapeDg {
         }
     }
 
+    /** Ticks a floor's tinderbox works before branches catch (Rooscape: the surface's first try, three ticks). */
+    const val LIGHT_TICKS = 3
+
+    /** The surface's herb-cleaning sound (HerbCleanListener's 5153), for herbs piled into a poltergeist censer. */
+    const val HERB_SOUND = 5153
+
     /**
      * The statue bridge laid out across its gap, by theme (Theme.ordinal): Frozen's and Warped's bridges are 634's, held in
      * a pose that stacks the bridge at the near edge, and the cache tool's twin of each (server/tools/cache/src/
