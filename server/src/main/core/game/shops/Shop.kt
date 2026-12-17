@@ -277,7 +277,7 @@ class Shop(val title: String, val stock: Array<ShopItem>, val general: Boolean =
 
         // academy: from the item's 2009 store price, the cache's own value (ItemDefinition.cost), not the market value the
         // remap set (platform.market.Values), which drives alchemy's guide and the GE: a needle is 1 coin, not OSRS's 144
-        val price: Int = ceil(item.definition.cost * mod.toDouble() / 100.0).toInt()
+        val price: Int = ceil(platform.market.RooscapeShops.base(item.definition) * mod.toDouble() / 100.0).toInt() // Rooscape: the item's value (RooscapeShops)
         return max(price, 1)
     }
 
@@ -561,7 +561,7 @@ class Shop(val title: String, val stock: Array<ShopItem>, val general: Boolean =
 		 * wherever it is worn. No coin shop pays more than this for one, so nothing bought can be sold back at a profit.
 		 */
 		@JvmStatic fun lowestBuy(id: Int): Int =
-			content.diary.DiaryPerks.shopPrice(platform.market.Classes.shopPrice[id] ?: fixedPriceItems[id] ?: max(1, itemDefinition(id).cost), true)
+			content.diary.DiaryPerks.shopPrice(platform.market.Classes.shopPrice[id] ?: fixedPriceItems[id] ?: max(1, platform.market.RooscapeShops.base(itemDefinition(id))), true) // Rooscape: RooscapeShops
 
 		// Items with fixed prices that don't fluctuate based on stock (both buy & sell price)
 		val fixedPriceItems = mapOf(
