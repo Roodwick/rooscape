@@ -71,6 +71,8 @@ import core.game.world.map.RegionManager
  * And the Smuggler's Value: the shop window's value check asked ItemDefinition.hasShopCurrencyValue, which knows coins,
  * tokkul and tickets but not rusty coins, so he said "This shop will not buy that item." of everything, though he buys
  * (Shops.kt now asks Smuggler.pays for him, as Shop.getSellPrice does).
+ * And what he is sold went into whichever of his tabs stood open (a pickaxe among the ores); it now goes into the tab it
+ * belongs in (Smuggler.tabFor, one marked line in Shop.sell), as a shop of this world keeps what it is sold in its grid.
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */

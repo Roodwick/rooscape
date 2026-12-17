@@ -17,4 +17,14 @@ class RooscapeDgSmugglerTest {
         val body = f.readText().substringAfter("public boolean hasShopCurrencyValue(int currency)").substringBefore("\n\t}")
         assertTrue("default:" in body && "return false" in body && "Smuggler" !in body)
     }
+
+    @Test fun what_he_is_sold_goes_to_its_own_tab() {
+        val dg = content.minigame.dungeoneering.Dg
+        val sm = content.minigame.dungeoneering.Smuggler
+        org.junit.jupiter.api.Assertions.assertEquals(0, sm.tabIndex(dg.obj(17630)), "an ore: Resources")
+        org.junit.jupiter.api.Assertions.assertEquals(2, sm.tabIndex(dg.obj(16295)), "a tool: Tools")
+        org.junit.jupiter.api.Assertions.assertEquals(1, sm.tabIndex(dg.obj(17797)), "the rest: Supplies")
+        val f = listOf("src/main/core/game/shops/Shop.kt", "server/src/main/core/game/shops/Shop.kt").map(::File).firstOrNull { it.isFile } ?: return
+        assertTrue("Smuggler.tabFor(tabs, id)?.getContainer(player) else null) ?: container // Rooscape:" in f.readText())
+    }
 }

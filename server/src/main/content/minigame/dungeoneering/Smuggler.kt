@@ -62,6 +62,10 @@ object Smuggler {
         return tabs.filterNotNull()
     }
 
+    /** Rooscape: the tab of his window [id] belongs in, sold to him: Resources, Tools, else Supplies (null where his floor has no such tab). */
+    fun tabFor(tabs: List<Shop?>, id: Int): Shop? = tabs.getOrNull(tabIndex(id))
+    fun tabIndex(id: Int): Int = when (id) { in RESOURCES -> 0; in TOOLS -> 2; else -> 1 }
+
     /**
      * What he pays for one of [id], or -1 for what he won't take: keys, the ring, a gatestone, bound items and his own
      * coins (the fan server's list); nothing worth less than a coin.

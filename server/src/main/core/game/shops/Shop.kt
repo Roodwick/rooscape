@@ -500,9 +500,10 @@ class Shop(val title: String, val stock: Array<ShopItem>, val general: Boolean =
                 item.id = item.noteChange
             }
             // academy: the shop keeps what it is sold, its own stock or not (2009), for anyone to buy; on Questing it is deleted
-            if (container != null && !content.minigame.questing.QuestingRules.staticShops()) {
-                container.add(item)
-                container.refresh()
+            val into = (if (smuggler) content.minigame.dungeoneering.Smuggler.tabFor(tabs, id)?.getContainer(player) else null) ?: container // Rooscape: the Smuggler's tab the item belongs to
+            if (into != null && !content.minigame.questing.QuestingRules.staticShops()) {
+                into.add(item)
+                into.refresh()
             }
             if(getServerConfig().getBoolean(Shops.personalizedShops, false)){
                 needsUpdate[player.details.uid] = true
