@@ -1,0 +1,8 @@
+# Rooscape: what players may notice after the Dungeoneering start room and keys update of 2026-12-17. One line a change; # lines are not posted.
+# Posted to Discord's #updates by deploy/rooscape/updates-post.py, only after Toddwick approved the list.
+icon: dungeoneering
+Dungeoneering: free gear now sits on the start room's tables, one table per style
+Dungeoneering: each player gets 1 or 2 random armour pieces and 1 weapon per style
+Dungeoneering: free ammo is now 50 arrows, 50 air runes and 30 mind runes each
+Dungeoneering: keys no longer lie stacked, and a room rarely holds more than two
+Dungeoneering: items you drop on a floor no longer vanish from your own view
