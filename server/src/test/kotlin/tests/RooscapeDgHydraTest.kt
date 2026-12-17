@@ -84,6 +84,14 @@ class RooscapeDgTableTest {
         org.junit.jupiter.api.Assertions.assertTrue(layouts.size > 40, "the tiles differ floor to floor: ${layouts.size} of 50")
     }
 
+    @Test fun the_spare_roll_is_one_the_party_can_use() {
+        // a mage of 55 with Ranged and Attack 1: a ranged or melee spare must be tier 1 (Novite, Tangle gum)
+        for (seed in 0 until 300) {
+            val t = S.high(stats(1, 1, 1, 1, 55), content.minigame.dungeoneering.RooscapeDgStart.Needs(), kotlin.random.Random(seed))
+            for ((name, _) in t.secondary) tierOf(name)?.let { assertEquals(0, it, "a spare the party cannot use: $name") }
+        }
+    }
+
     @Test fun tools_and_the_shield_only_where_the_floor_asks() {
         val t = S.high(stats(1, 1, 1, 99, 1, mi = 61, wc = 35), content.minigame.dungeoneering.RooscapeDgStart.Needs(true, true, true), kotlin.random.Random(1))
         assertEquals(listOf("Fractite pickaxe", "Bathus hatchet", "Anti-dragon shield", S.COINS), t.tools.map { it.first })

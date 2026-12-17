@@ -98,8 +98,9 @@ object RooscapeDgStart {
         val (style, level) = party.best
         val top = cap(level)
         val second = Style.values().random(rnd)
-        val low = if (top == 0) 0 else rnd.nextInt(top)
-        val secondLevel = when (second) { Style.MELEE -> party.melee; Style.RANGED -> party.ranged; Style.MAGIC -> party.magic }
+        // the spare is a lower tier than the party could use in ITS style (Attack wields a melee weapon)
+        val secondLevel = when (second) { Style.MELEE -> party.attack; Style.RANGED -> party.ranged; Style.MAGIC -> party.magic }
+        val low = cap(secondLevel).let { if (it == 0) 0 else rnd.nextInt(it) }
         val tools = (if (needs.pickaxe) listOf("${M[cap(party.mining)]} pickaxe" to 1) else emptyList()) +
             (if (needs.hatchet) listOf("${M[cap(party.woodcutting)]} hatchet" to 1) else emptyList()) +
             (if (needs.dragon) listOf("Anti-dragon shield" to 1) else emptyList()) +
