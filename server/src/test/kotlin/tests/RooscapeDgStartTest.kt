@@ -9,8 +9,8 @@ import java.io.File
 
 /**
  * Rooscape: the start room's tables and each pack, as Daemonheim gave them (RooscapeDgStart): one set for the
- * whole party on the tables at complexity 4 to 6, fish only at 1 to 3, where each member's pack gets a set of every
- * style fitted to their own levels; tiers stop at the level less 20, at most tier 8.
+ * whole party on the tables at complexity 4 to 6; at 1 to 3 fish and one tier-1 set of each style on the side tables,
+ * nothing in a pack; tiers stop at the level less 20, at most tier 8.
  */
 class RooscapeDgStartTest {
     private val S = content.minigame.dungeoneering.RooscapeDgStart
@@ -78,15 +78,19 @@ class RooscapeDgStartTest {
         }
     }
 
-    @Test fun the_low_tables_hold_only_fish_and_each_pack_every_style() {
-        val t = S.low(stats(1, 1, 1, 1, 1), kotlin.random.Random(3))
-        assertEquals(9, t.food.sumOf { it.second }); org.junit.jupiter.api.Assertions.assertTrue(S.gearSpots(t).isEmpty())
-        val p = S.pack(stats(45, 40, 52, 30, 64), kotlin.random.Random(3)).map { it.first }
-        assertEquals(13, p.size)
-        org.junit.jupiter.api.Assertions.assertTrue(p.any { it == "Marmaros rapier" } && p.any { it == "Marmaros battleaxe" }, p.toString())
-        org.junit.jupiter.api.Assertions.assertTrue(p.any { it == "Kratonite platelegs" } && p.any { it == "Bathus body" || it == "Subleather body" }, p.toString())
-        org.junit.jupiter.api.Assertions.assertTrue("Subleather chaps" in p && "Seeping elm shortbow" in p && "Bathus arrows" in p, p.toString())
-        org.junit.jupiter.api.Assertions.assertTrue("Bryll robe top" in p && "Blood rune" in p && p.any { it in S.ELEMENTAL_STAVES }, p.toString())
+    @Test fun the_low_tables_hold_one_tier_1_set_of_each_style_and_fish() {
+        for (seed in 0 until 50) {
+            val t = S.low(stats(99, 99, 99, 99, 99), kotlin.random.Random(seed))
+            assertEquals(9, t.food.sumOf { it.second })
+            val gear = t.armour + t.primary + t.secondary
+            org.junit.jupiter.api.Assertions.assertTrue(gear.all { (n, _) -> listOf("Novite", "Protoleather", "Salve", "Tangle gum", "Air", "Mind").any { n.startsWith(it) } || n in S.ELEMENTAL_STAVES }, gear.toString())
+            assertEquals(1, t.armour.count { (n, _) -> S.MELEE_WEAPONS.any { n == "Novite $it" } }, "one melee weapon")
+            assertEquals(1, t.primary.count { (n, _) -> n == "Tangle gum longbow" || n == "Tangle gum shortbow" }, "one bow")
+            assertEquals(75, t.primary.single { it.first == "Novite arrows" }.second)
+            assertEquals(1, t.secondary.count { it.first in S.ELEMENTAL_STAVES })
+            assertEquals(75, t.secondary.single { it.first == "Mind rune" }.second); assertEquals(150, t.secondary.single { it.first == "Air rune" }.second)
+            assertEquals(3, S.gearSpots(t).size, "on the side tables")
+        }
     }
 
     @Test fun every_item_named_is_a_real_obj() {
@@ -94,7 +98,7 @@ class RooscapeDgStartTest {
             val r = kotlin.random.Random(seed)
             val st = stats(lv, lv - r.nextInt(lv), lv, (1..lv).random(r), (1..lv).random(r), lv, lv, lv)
             val t = S.high(st, content.minigame.dungeoneering.RooscapeDgStart.Needs(true, true, true), r)
-            for ((n, _) in t.armour + t.primary + t.secondary + t.tools + t.food + S.pack(st, r)) org.junit.jupiter.api.Assertions.assertTrue(n == S.COINS || n in names, n)
+            for ((n, _) in t.armour + t.primary + t.secondary + t.tools + t.food + S.low(st, r).let { it.armour + it.primary + it.secondary }) org.junit.jupiter.api.Assertions.assertTrue(n == S.COINS || n in names, n)
         }
     }
 
@@ -134,13 +138,13 @@ class RooscapeDgStartTest {
         return out
     }
 
-    /** The four marked lines in upstream's Supplies.kt: the pack keeps no gear nor food, packs at 1 to 3, our tables. */
+    /** The three marked lines in upstream's Supplies.kt: the pack keeps no gear nor food, our tables. */
     @Test fun the_marked_lines_are_in_upstreams_file() {
         val f = listOf("src/main/content/minigame/dungeoneering/Supplies.kt", "server/src/main/content/minigame/dungeoneering/Supplies.kt").map(::File).firstOrNull { it.isFile } ?: return
         val s = f.readText()
         org.junit.jupiter.api.Assertions.assertTrue("val armour = false; val weapons = false // Rooscape:" in s)
         org.junit.jupiter.api.Assertions.assertTrue("val food = false // Rooscape:" in s)
-        org.junit.jupiter.api.Assertions.assertTrue("RooscapeDgStart.give(p, s.complexity) // Rooscape:" in s)
+        org.junit.jupiter.api.Assertions.assertTrue("RooscapeDgStart.give" !in s, "nothing tiered goes in a pack at the start")
         org.junit.jupiter.api.Assertions.assertTrue("if (RooscapeDgStart.lay(d)) return // Rooscape:" in s)
         val dungeon = File(f.parentFile, "Dungeon.kt").readText()
         org.junit.jupiter.api.Assertions.assertTrue("Supplies.lay(this)" in dungeon, "the floor still lays its start room through Supplies.lay")

@@ -1,6 +1,5 @@
 package content.minigame.dungeoneering
 
-import core.api.addItemOrDrop
 import core.api.getStatLevel
 import core.cache.def.impl.ItemDefinition
 import core.game.node.entity.player.Player
@@ -17,8 +16,10 @@ import kotlin.random.Random
  * Complexity 4 to 6: the start room's tables hold ONE set for the whole party, whatever its size: seven cooked fish,
  * one armour piece and a primary weapon roll of the party's best combat style, a lower-tier secondary roll of any
  * style, a pickaxe and a hatchet only where the floor asks for them, an anti-dragon shield only where a dragon can
- * come, and 490 to 510 rusty coins. Complexity 1 to 3: nine cooked fish on the tables, and each member's own pack
- * gets a melee, a ranged and a magic set fitted to their own levels.
+ * come, and 490 to 510 rusty coins. Complexity 1 to 3: nine cooked fish on the middle table and, on the side tables,
+ * ONE tier-1 set of each style for the whole party (Toddwick 2026-12-17: nothing tiered in a pack at the start, ever, as
+ * it bound easy gear): a melee weapon of a random kind, a longbow or shortbow with 75 arrows, an elemental staff with
+ * 150 air and 75 mind runes, and each style's body and legs. Nothing goes in a pack.
  *
  * Tiers stop at the level less 20 (Novite for 1 to 29, then one more every ten levels, at most tier 8, Katagon: every
  * player here is a member). This game has no throwing knives, wands or orbs (601's objs): bows and staves stand in, as
@@ -113,29 +114,21 @@ object RooscapeDgStart {
             food = fish(FISH_HIGH, party.hitpoints, rnd))
     }
 
-    /** The complexity 1 to 3 tables: only food. */
-    @JvmStatic fun low(party: Stats, rnd: Random = Random): Tables = Tables(emptyList(), emptyList(), emptyList(), emptyList(), fish(FISH_LOW, party.hitpoints, rnd))
+    /** The complexity 1 to 3 tables: one tier-1 set of each style on the side tables, and fish. */
+    @JvmStatic fun low(party: Stats, rnd: Random = Random): Tables = Tables(
+        armour = listOf(armourName(Style.MELEE, 0, if (rnd.nextBoolean()) "platebody" else "chainbody") to 1, armourName(Style.MELEE, 0, "platelegs") to 1,
+            "${M[0]} ${MELEE_WEAPONS.random(rnd)}" to 1),
+        primary = listOf(armourName(Style.RANGED, 0, "body") to 1, armourName(Style.RANGED, 0, "chaps") to 1,
+            "${W[0]} ${if (rnd.nextBoolean()) "longbow" else "shortbow"}" to 1, "${M[0]} arrows" to LOW_ARROWS),
+        secondary = listOf(armourName(Style.MAGIC, 0, "robe top") to 1, armourName(Style.MAGIC, 0, "robe bottom") to 1,
+            ELEMENTAL_STAVES.random(rnd) to 1, "Air rune" to 2 * LOW_CASTS, "Mind rune" to LOW_CASTS),
+        tools = emptyList(),
+        food = fish(FISH_LOW, party.hitpoints, rnd))
+    const val LOW_ARROWS = 75
+    const val LOW_CASTS = 75
 
     private fun fish(n: Int, hitpoints: Int, rnd: Random): List<Pair<String, Int>> =
         (0 until n).map { FISH[rnd.nextInt(cap(hitpoints) + 1)] }.groupingBy { it }.eachCount().toList()
-
-    /** A member's own complexity 1 to 3 pack gear, each style fitted to their own [s]. */
-    @JvmStatic fun pack(s: Stats, rnd: Random = Random): List<Pair<String, Int>> {
-        val d = cap(s.defence); val a = cap(s.attack); val r = cap(s.ranged); val m = cap(s.magic)
-        return listOf(
-            armourName(Style.MELEE, d, if (rnd.nextBoolean()) "platebody" else "chainbody") to 1, armourName(Style.MELEE, d, "platelegs") to 1,
-            "${M[a]} rapier" to 1, "${M[a]} battleaxe" to 1,
-            armourName(Style.RANGED, r, "body") to 1, armourName(Style.RANGED, r, "chaps") to 1,
-            "${W[r]} shortbow" to 1, "${M[r]} arrows" to (100..110).random(rnd),
-            armourName(Style.MAGIC, m, "robe top") to 1, armourName(Style.MAGIC, m, "robe bottom") to 1,
-            ELEMENTAL_STAVES.random(rnd) to 1, "Air rune" to (86..165).random(rnd), combatRune(s.magic) to (87..119).random(rnd))
-    }
-
-    /** [p]'s own pack gear for a floor of [complexity]: only at 1 to 3. */
-    @JvmStatic fun give(p: Player, complexity: Int) {
-        if (complexity > 3) return
-        for ((name, n) in pack(Stats.of(p))) Supplies.byName[name]?.let { addItemOrDrop(p, it, n) }
-    }
 
     /**
      * The start room's table tiles in a start template (x, y from its south-west, unturned; the same in all 100 start

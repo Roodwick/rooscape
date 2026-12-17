@@ -163,7 +163,6 @@ object Supplies {
             val id = byName[name] ?: continue
             if (n == 1 && name !in TOOLS && equipSlot(id) != null) equip(p, id) else addItemOrDrop(p, id, n)
         }
-        RooscapeDgStart.give(p, s.complexity) // Rooscape: complexity 1 to 3 packs a set of each style, fitted to the player
     }
 
     private fun equip(p: Player, id: Int) {
