@@ -5,7 +5,8 @@ package content.minigame.dungeoneering
  * were taken by upstream on 2026-12-17 and are upstream's now.)
  *
  * Toddwick's floor of 2026-12-17: a bound elemental staff ("Water staff (b)") was no endless rune as its unbound staff is
- * ([boundStaff]); the cache tool's RooscapeStaffRunes makes the spellbook's counts say so.
+ * ([boundStaff]); the cache tool's RooscapeStaffRunes makes the spellbook's counts say so. The toxin maze's toxin
+ * hit one dying in the maze after they woke in the start room ([breathes]).
  */
 object RooscapeDg {
     /**
@@ -16,4 +17,9 @@ object RooscapeDg {
 
     /** Whether [weapon] is a bound staff endless of [rune]. */
     @JvmStatic fun boundStaff(rune: Int, weapon: Int): Boolean = BOUND_STAVES[rune]?.contains(weapon) == true
+
+    /** Whether [p] is alive, not dying and not on the way out of the room (a death's wake-up teleport is set): a hit
+     *  queued on one dying, or one woken but not yet moved, lands after they wake at the start room. */
+    @JvmStatic fun breathes(p: core.game.node.entity.player.Player): Boolean =
+        p.isActive && p.skills.lifepoints > 0 && !core.game.node.entity.combat.DeathTask.isDead(p) && p.properties.teleportLocation == null
 }

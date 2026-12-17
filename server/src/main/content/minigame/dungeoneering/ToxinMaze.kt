@@ -59,7 +59,7 @@ class ToxinMaze(dungeon: Dungeon, room: Int) : PuzzleRoom(dungeon, room) {
                 if (opened) return true
                 if (!expired()) return false
                 if (!warned) { warned = true; party().forEach { sendMessage(it, "A toxin starts to fill the room...") } }
-                for (m in party()) {
+                for (m in party().filter { RooscapeDg.breathes(it) }) { // Rooscape: not one dying in the maze, whose hit landed after they woke in the start room
                     impact(m, m.skills.maximumLifepoints / 10)
                     sendMessage(m, "You take damage from the toxin in the room.")
                 }
