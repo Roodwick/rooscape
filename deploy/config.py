@@ -747,6 +747,7 @@ def services_env(c: dict) -> dict:
         "VIEWER_BIND": c["viewer"].get("bind", c["bind"]), "SEATS_BIND": s.get("bind", c["bind"]),
         "AGENT_URL": public_url(c, first),  # the wiki's Connect your AI links: the public name with a domain
         "DOWNLOADS_URL": downloads_url(c),  # the wiki's "Playing from another computer" links (wiki/site/render.py)
+        **({"MAP_URL": f"https://{c['domain']}/map"} if c["domain"] else {}),  # Rooscape: the host's own wiki build (services.yml, no registry) links tiles to the live map too
         "OSRS_WORLD_HOST": c["address"], "OSRS_OWNERS": ",".join(c["owners"]),
         "OSRS_LLM_URL": "http://model:8000/v1" if selfhost else m.get("url", ""),
         "OSRS_LLM_MODEL": m.get("name", "") or ("qwen4-35b-nvfp4" if selfhost else ""),
