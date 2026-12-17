@@ -56,6 +56,21 @@ object RooscapeDg {
     const val HERB_SOUND = 5153
 
     /**
+     * Rooscape (Toddwick, 2026-12-17: from inside the boss room, the door back out to the dungeon looked invisible, a
+     * black gap in the wall): the boss room's own doorway to the room it is entered from gets the floor's plain door,
+     * the one every other room shows from inside, in place of whatever the template stands there (a boss door, or
+     * none), as the server places it and so sends it to the client over the template's own.
+     */
+    @JvmStatic fun bossDoor(d: Dungeon, room: Int): core.game.node.scenery.Scenery? {
+        val parent = d.layout.parent.getOrNull(room)?.takeIf { it >= 0 } ?: return null
+        val side = Side.values().firstOrNull { d.layout.neighbour(room, it) == parent } ?: return null
+        val door = core.game.node.scenery.Scenery(d.loc(Dungeon.PLAIN_DOOR), d.doorAt(room, side), 10, Dungeon.rotation(side))
+        val there = d.door(room, side)
+        if (there != null) core.game.node.scenery.SceneryBuilder.replace(there, door) else core.game.node.scenery.SceneryBuilder.add(door)
+        return door
+    }
+
+    /**
      * The statue bridge laid out across its gap, by theme (Theme.ordinal): Frozen's and Warped's bridges are 634's, held in
      * a pose that stacks the bridge at the near edge, and the cache tool's twin of each (server/tools/cache/src/
      * RooscapeStillBridges.kt, keep the ids in step) is the bridge out and walkable. The other themes' bridges hold no pose.

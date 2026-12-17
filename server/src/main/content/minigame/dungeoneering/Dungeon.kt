@@ -154,6 +154,7 @@ class Dungeon(val settings: DungeonSettings, party: List<Player>, val seed: Long
     /** Builds [room] if it is new, with its locked doors to rooms beyond, and redraws the floor for the party. */
     fun open(room: Int) {
         if (!map.open(room)) return
+        if (room == layout.boss) RooscapeDg.bossDoor(this, room) // Rooscape: the way back out shows from inside the boss room
         for (child in layout.rooms.filter { layout.parent[it] == room }) if (child !in unlocked) lock(room, child)
         populate(room)
         resources.place(room)
