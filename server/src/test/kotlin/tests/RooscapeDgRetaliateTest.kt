@@ -47,3 +47,29 @@ class RooscapeDgRetaliateTest {
         assertTrue("&& content.minigame.dungeoneering.RooscapeDg.retaliates(this, entity)) { // Rooscape:" in f.readText(), "Entity.onImpact asks before fighting back")
     }
 }
+
+/** Rooscape: the gluttonous behemoth eats without fighting back, then fights back again. */
+class RooscapeDgBehemothTest {
+    companion object { init { TestUtils.preTestSetup() } }
+
+    @Test fun it_eats_without_fighting_back() {
+        TestUtils.getMockPlayer("rdg-behemoth").use { p ->
+            p.location = Location.create(3222, 3222, 0)
+            val b = NPC(1, Location.create(3223, 3222, 0)).also { it.init() }
+            RooscapeDg.feeding(b, true)
+            b.onImpact(p, BattleState(p, b))
+            assertFalse(b.properties.combatPulse.isAttacking, "a hit while it eats does not turn it from its meal")
+            RooscapeDg.feeding(b, false)
+            b.onImpact(p, BattleState(p, b))
+            assertTrue(b.properties.combatPulse.isAttacking, "once it stops eating it fights back again")
+            b.properties.combatPulse.stop(); b.clear()
+        }
+    }
+
+    @Test fun the_marked_lines_are_in_upstreams_file() {
+        val f = listOf("src/main/content/minigame/dungeoneering/Bosses.kt", "server/src/main/content/minigame/dungeoneering/Bosses.kt").map(::File).firstOrNull { it.isFile } ?: return
+        val s = f.readText()
+        assertTrue("RooscapeDg.feeding(npc, true) // Rooscape:" in s, "it stops fighting back when it goes to eat")
+        assertTrue("RooscapeDg.feeding(npc, false) // Rooscape:" in s, "and starts again when it stops")
+    }
+}

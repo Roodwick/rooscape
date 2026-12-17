@@ -196,11 +196,13 @@ class Behemoth(npc: DungeonMonster) : BossFight(npc) {
             eating = carcasses.firstOrNull { !blocked(it) } ?: return false
             stopFighting()
             forceWalk(npc, eating!!, "smart")
+            RooscapeDg.feeding(npc, true) // Rooscape: it eats, not fights, till it is done
             return true
         }
         if (lp >= max || blocked(c)) {
             if (lp >= max) ateToFull = true
             eating = null
+            RooscapeDg.feeding(npc, false) // Rooscape: and fights back again once it stops
             return false
         }
         stopFighting()

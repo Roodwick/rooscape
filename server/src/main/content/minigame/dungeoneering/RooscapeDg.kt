@@ -45,6 +45,10 @@ import core.game.world.map.RegionManager
  * them on the other side, and auto retaliate set them on the troll in the room behind them, a fight the monster's own
  * rule calls off (DungeonMonster.isAttackable: fought only from its room), so they walked at the wall for it
  * ([retaliates] lets the hit land but starts no fight beyond the door).
+ *
+ * And the gluttonous behemoth, the same evening: it stopped its fight to walk to its carcass and eat, but each hit on it
+ * set it fighting back (an npc always retaliates), so it shook between the carcass and its attacker and kept swinging
+ * as it ate ([feeding] keeps it at its meal till it stops).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
@@ -52,6 +56,9 @@ object RooscapeDg {
 
     /** Whether [victim], hit by [attacker], fights back: not at a floor's monster it could not fight from where it stands. */
     @JvmStatic fun retaliates(victim: Entity, attacker: Entity?): Boolean = attacker !is DungeonMonster || attacker.isAttackable(victim, victim.getSwingHandler(false).type, false)
+
+    /** [npc] eats ([on]) and so does not fight back, or has stopped and does again. */
+    @JvmStatic fun feeding(npc: Entity, on: Boolean) { npc.properties.isRetaliating = !on }
 
     /** The ladder's rotation in the wall on [side] of the boss room: the Strange wall's, a half turn from a door's. */
     @JvmStatic fun ladderRotation(side: Side): Int = (side.ordinal + 3) and 3
