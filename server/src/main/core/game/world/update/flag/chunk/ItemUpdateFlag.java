@@ -68,7 +68,7 @@ public final class ItemUpdateFlag extends UpdateFlag<Object> {
 
 	@Override
 	public void writeDynamic(IoBuffer buffer, Entity e) {
-		if (!isRemove() && item.droppedBy((Player) e)) {
+		if (!isRemove() && !item.forceVisible && item.droppedBy((Player) e)) { // Rooscape: an item put down for everyone (a Daemonheim floor's drop) was never sent privately, so its dropper is told too
 			return;
 		}
 		write(buffer);
