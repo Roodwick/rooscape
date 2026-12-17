@@ -39,6 +39,7 @@ import guides
 import money
 import presets
 import rooscape_noai  # Rooscape
+import rooscape_npcpages  # Rooscape
 import training
 from world import DEFAULTS, SKILLS, fill, formula
 from render import Context, norm, render, search_links, sections, tile_link, url
@@ -536,11 +537,13 @@ def main() -> None:
     by_title: dict[str, list[dict]] = defaultdict(list)
     title_of: dict[str, str] = {}
     kby = {p["slug"]: p for p in kpages}
+    lone = rooscape_npcpages.lone_names(kpages, norm)  # Rooscape: NPCs titled by their bare name
     for p in kpages:
         art = norm(p["wiki"]["title"]) if p.get("wiki", {}).get("title") else None
         if art and art in redirects:
             art = redirects[art]
         t = art if art in text else norm(fact_title(p))
+        t = rooscape_npcpages.title(p, t, art in text, lone, text, norm)  # Rooscape: an NPC's levels share its name's page
         if t in redirects:
             t = redirects[t]
         if art is None and text.get(t) and article_kind(text[t]) not in (None, p["kind"]):

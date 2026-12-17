@@ -57,4 +57,25 @@ public class DropTableTest {
 		assertEquals("bronze-sq-shield", DropTable.slug("Bronze sq shield"));
 		assertEquals("gold-charm-drop", DropTable.slug("Gold charm (drop)"));
 	}
+
+	// Rooscape: a wiki title that shares its name with other items carries an id or options; the cache's item is found
+	@Test
+	public void aDropsItemIsFoundPastTheWikisIdOrOptions() {
+		java.util.Map<String, Integer> bySlug = new java.util.HashMap<>();
+		bySlug.put("bow-string", 1777);
+		bySlug.put("anti-dragon-shield", 1540);
+		bySlug.put("gold-charm", 12158);
+		assertEquals(1777, DropTable.itemOf("Bow string 19152", bySlug));
+		assertEquals(1777, DropTable.itemOf("Bow string (19152)", bySlug));
+		assertEquals(1540, DropTable.itemOf("Anti dragon shield wear bind", bySlug));
+		assertEquals(12158, DropTable.itemOf("Gold charm (drop)", bySlug));
+		assertEquals(-1, DropTable.itemOf("Nothing like it", bySlug));
+	}
+
+	@Test
+	public void aTableTakesTheCachesNames() {
+		DropTable t = DropTable.parse(page(), 4410).named(n -> n.equals("Chefs hat") ? "Chef's hat" : n);
+		assertEquals(new DropTable.Drop("Chef's hat", "1", "3/128", ""), t.getDrops().get(0));
+		assertEquals(16, t.getLevel());
+	}
 }
