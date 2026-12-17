@@ -220,7 +220,7 @@ object Monsters {
      */
     fun room(theme: Theme, level: Int, guardian: Boolean, rnd: Random, slayer: Int = 0): List<Int> {
         val count = if (!guardian && rnd.nextInt(8) == 0) 0 else 1 + rnd.nextInt(4)
-        val names = EVERY_FLOOR + THEMED[theme].orEmpty()
+        val names = RooscapeDg.fitting(EVERY_FLOOR + THEMED[theme].orEmpty(), (level * 1.5 / kotlin.math.sqrt(count.toDouble())).toInt().coerceAtLeast(1)) { n -> pick(n, 0, theme)?.let { NPCDefinition.forId(it).combatLevel } } // Rooscape: only kinds that come at the room's level
         val creatures = SLAYER.filter { theme in it.themes && it.level <= slayer }.map { it.name }
         return (0 until count).mapNotNull {
             val name = if (creatures.isNotEmpty() && rnd.nextInt(8) == 0) creatures.random(rnd) else names.random(rnd)

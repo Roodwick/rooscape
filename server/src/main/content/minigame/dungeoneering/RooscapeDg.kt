@@ -24,6 +24,10 @@ import core.game.world.GameWorld
  * coloured recess room stands on its new tile only after its step, so a last push onto its recess left the room
  * unsolved ([later] has it look again), and the ring's Quick-switch showed nothing with one other class to switch
  * to (KinshipClasses).
+ *
+ * And from Toddwick's floor of 2026-12-17: a room picked any of its theme's kinds and then the kind's definition
+ * nearest the room's level, or its lowest when every one is above it, so a floor made for level 8 met a frost dragon
+ * of 84, the lowest 601 has, as its guardian ([fitting] keeps a room to the kinds that come at its level).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
@@ -67,4 +71,12 @@ object RooscapeDg {
     fun later(ticks: Int, task: () -> Unit) {
         GameWorld.Pulser.submit(object : Pulse(ticks) { override fun pulse(): Boolean { task(); return true } })
     }
+
+    /**
+     * Of a room's kinds [names], those whose weakest definition ([lowest], its combat level) is at most [level]; all of
+     * [names] if none is (a room is never left empty for it).
+     */
+    @JvmStatic fun fitting(names: List<String>, level: Int, lowest: (String) -> Int?): List<String> =
+        names.filter { n -> lowest(n)?.let { it <= level } == true }.ifEmpty { names }
+
 }
