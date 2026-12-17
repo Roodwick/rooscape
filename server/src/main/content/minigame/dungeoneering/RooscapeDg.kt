@@ -53,6 +53,9 @@ import core.game.world.map.RegionManager
  * And a hydra's spit started high above its head: 601's model of it (spot 1488, model 31470) stands 30 to 95 units
  * off the ground already, and the config gave no start height, so it took the usual 42 (data/configs/npc_configs.json
  * now gives floors' hydras 0; guard RooscapeDgHydraTest).
+ *
+ * And a floor's kit put on all it could, so at complexity 3 (armour but no weapon) the pickaxe went into the weapon
+ * slot; the pages give the kit to the pack, and Rooscape wears its armour and weapon only ([worn]).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
@@ -63,6 +66,10 @@ object RooscapeDg {
 
     /** [npc] eats ([on]) and so does not fight back, or has stopped and does again. */
     @JvmStatic fun feeding(npc: Entity, on: Boolean) { npc.properties.isRetaliating = !on }
+
+    /** Whether the kit's [name] is put on as it is given: armour and weapons, not the floor's tools. */
+    @JvmStatic fun worn(name: String): Boolean = TOOLS.none { name.endsWith(it) }
+    private val TOOLS = listOf("hatchet", "pickaxe", "Hammer", "Tinderbox")
 
     /** The ladder's rotation in the wall on [side] of the boss room: the Strange wall's, a half turn from a door's. */
     @JvmStatic fun ladderRotation(side: Side): Int = (side.ordinal + 3) and 3

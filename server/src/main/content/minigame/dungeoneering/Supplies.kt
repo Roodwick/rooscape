@@ -120,7 +120,7 @@ object Supplies {
     fun give(p: Player, s: DungeonSettings) {
         for ((name, n) in kit(p, s)) {
             val id = byName[name] ?: continue
-            if (n == 1 && equipSlot(id) != null) equip(p, id) else addItemOrDrop(p, id, n)
+            if (n == 1 && equipSlot(id) != null && RooscapeDg.worn(name)) equip(p, id) else addItemOrDrop(p, id, n) // Rooscape: tools go in the pack, not the weapon slot
         }
     }
 

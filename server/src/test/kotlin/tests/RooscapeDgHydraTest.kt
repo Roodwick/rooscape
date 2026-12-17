@@ -23,3 +23,17 @@ class RooscapeDgHydraTest {
         }
     }
 }
+
+/** Rooscape: a floor's kit wears its armour and weapon, and keeps its tools in the pack. */
+class RooscapeDgKitTest {
+    @Test fun tools_stay_in_the_pack() {
+        for (t in listOf("Novite hatchet", "Novite pickaxe", "Hammer", "Tinderbox")) org.junit.jupiter.api.Assertions.assertFalse(content.minigame.dungeoneering.RooscapeDg.worn(t), t)
+        for (w in listOf("Novite warhammer", "Novite platebody", "Salve robe top", "Tangle gum staff", "Protoleather coif", "Tangle gum shortbow"))
+            org.junit.jupiter.api.Assertions.assertTrue(content.minigame.dungeoneering.RooscapeDg.worn(w), w)
+    }
+
+    @Test fun the_marked_line_is_in_upstreams_file() {
+        val f = listOf("src/main/content/minigame/dungeoneering/Supplies.kt", "server/src/main/content/minigame/dungeoneering/Supplies.kt").map(::File).firstOrNull { it.isFile } ?: return
+        org.junit.jupiter.api.Assertions.assertTrue("RooscapeDg.worn(name)) equip(p, id) else addItemOrDrop(p, id, n) // Rooscape:" in f.readText())
+    }
+}
