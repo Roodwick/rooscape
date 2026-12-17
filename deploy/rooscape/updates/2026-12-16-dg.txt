@@ -1,0 +1,13 @@
+# Rooscape: what players may notice after the Dungeoneering update of 2026-12-16 (night). One line a change; # lines are not posted.
+# Posted to Discord's #updates by deploy/rooscape/updates-post.py, only after Toddwick approved the list.
+icon: dungeoneering
+Dungeoneering: monsters now scale to your combat level (no more level 84 dragons early)
+Dungeoneering: the start room holds melee, ranged and magic gear for everyone to pick
+Dungeoneering: rooms hold up to 3 monsters solo, plus 1 for each party member
+Dungeoneering: the Drops menu now shows what floor monsters and bosses drop
+Dungeoneering: you now stand on a drop to pick it up
+Dungeoneering: auto retaliate no longer walks you into a wall after leaving a room
+Dungeoneering: the gluttonous behemoth stops attacking while it eats
+Dungeoneering: hydra spit comes from its mouth, and tools start in your pack
+Dungeoneering: the Smuggler's Value works, and what you sell him goes in the right tab
+Dungeoneering: reborn mages summon warriors and boss floor attacks land properly
