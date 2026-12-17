@@ -88,6 +88,7 @@ class DungeonMap(val layout: DungeonLayout, val plan: Map<Int, Placed>, val regi
                 for (x in 0 until 8) for (y in 0 until 8) {
                     val rx = i * 8 + x; val ry = j * 8 + y
                     if (from.flags.getFlag(x, y) and ChunkFlags.SOLID_TILE != 0) at(map.tile(room, rx, ry)).let { (c, ox, oy) -> c.flags.flagSolidTile(ox, oy) }
+                    if (from.flags.landscape[x][y]) RooscapeDg.ground(map.tile(room, rx, ry)) // Rooscape: the template's floor is floor here too, so a drop is stood on and a free tile is free
                     for (o in from.getStatObjects(x, y)) {
                         if (o == null) continue
                         val turned = (o.rotation and 1) == 1

@@ -6,6 +6,8 @@ import core.game.node.entity.Entity
 import core.game.node.entity.player.Player
 import core.game.system.task.Pulse
 import core.game.world.GameWorld
+import core.game.world.map.Location
+import core.game.world.map.RegionManager
 
 /**
  * Rooscape: two of Daemonheim's rules that upstream's code states and then does not reach (found 2026-12-16).
@@ -28,6 +30,12 @@ import core.game.world.GameWorld
  * And from Toddwick's floor of 2026-12-17: a room picked any of its theme's kinds and then the kind's definition
  * nearest the room's level, or its lowest when every one is above it, so a floor made for level 8 met a frost dragon
  * of 84, the lowest 601 has, as its guardian ([fitting] keeps a room to the kinds that come at its level).
+ *
+ * And the same evening: a room built from its template kept the template's blocked tiles but not its floor (the
+ * chunk flags' landscape, which only the map's terrain sets), so the engine took nearly every tile of a floor for
+ * one with nothing under it, as a table: a drop was taken from the tile beside it with a reach, and code that asks
+ * for a free tile (RegionManager.isClipped, isTeleportPermitted) found few or none, so a reborn mage raised no
+ * warriors and some bosses' moves had nowhere to land ([ground] copies the floor).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
@@ -79,4 +87,8 @@ object RooscapeDg {
     @JvmStatic fun fitting(names: List<String>, level: Int, lowest: (String) -> Int?): List<String> =
         names.filter { n -> lowest(n)?.let { it <= level } == true }.ifEmpty { names }
 
+    /** Marks [l] as floor (its chunk's landscape flag), as the map's terrain marks the tiles it gives a floor. */
+    @JvmStatic fun ground(l: Location) {
+        RegionManager.getRegionChunk(l).flags.landscape[l.chunkOffsetX][l.chunkOffsetY] = true
+    }
 }
