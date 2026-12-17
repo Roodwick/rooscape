@@ -1,0 +1,9 @@
+Early Dungeoneering floors lay basic gear for each style on the side tables, not in packs.
+Each Dungeoneering room holds at most one key on its floor, the start room too.
+Dungeoneering monsters attack at their proper speed, so forgotten mages cast more slowly.
+Forgotten mages and rangers no longer grunt before attacking, and rangers' bows sound.
+Lighting a fire stops the tinderbox animation and plays the fire's sound, everywhere.
+Dungeoneering branches take a moment to catch fire instead of lighting at once.
+Cooking in Dungeoneering makes its sizzle sound.
+The poltergeist room's herbs make a sound when consecrated and when put in a censer.
+The door back out of a boss room shows from inside the room.
