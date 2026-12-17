@@ -36,6 +36,10 @@ import core.game.world.map.RegionManager
  * one with nothing under it, as a table: a drop was taken from the tile beside it with a reach, and code that asks
  * for a free tile (RegionManager.isClipped, isTeleportPermitted) found few or none, so a reborn mage raised no
  * warriors and some bosses' moves had nowhere to land ([ground] copies the floor).
+ *
+ * And Toddwick's ask of 2026-12-17 to make it as it was: "A party with one person will encounter a maximum of three
+ * monsters in a room. This number is increased by one for each additional party member" (the wiki's
+ * Dungeoneering/Monsters); every room allowed four whoever came ([mostInRoom]).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
@@ -91,4 +95,7 @@ object RooscapeDg {
     @JvmStatic fun ground(l: Location) {
         RegionManager.getRegionChunk(l).flags.landscape[l.chunkOffsetX][l.chunkOffsetY] = true
     }
+
+    /** The most monsters a room holds for a party of [party]: three alone, one more a member (five at most). */
+    @JvmStatic fun mostInRoom(party: Int): Int = 2 + party.coerceIn(1, 5)
 }

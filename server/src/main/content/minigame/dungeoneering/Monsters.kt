@@ -218,8 +218,8 @@ object Monsters {
      * a party member has its Slayer level ([slayer], the party's best; ours: the wiki says where they live, not how
      * often or for whom).
      */
-    fun room(theme: Theme, level: Int, guardian: Boolean, rnd: Random, slayer: Int = 0): List<Int> {
-        val count = if (!guardian && rnd.nextInt(8) == 0) 0 else 1 + rnd.nextInt(4)
+    fun room(theme: Theme, level: Int, guardian: Boolean, rnd: Random, slayer: Int = 0, most: Int = 4): List<Int> {
+        val count = if (!guardian && rnd.nextInt(8) == 0) 0 else 1 + rnd.nextInt(most) // Rooscape: up to [most], the party's (RooscapeDg.mostInRoom), not 4 for all
         val names = RooscapeDg.fitting(EVERY_FLOOR + THEMED[theme].orEmpty(), (level * 1.5 / kotlin.math.sqrt(count.toDouble())).toInt().coerceAtLeast(1)) { n -> pick(n, 0, theme)?.let { NPCDefinition.forId(it).combatLevel } } // Rooscape: only kinds that come at the room's level
         val creatures = SLAYER.filter { theme in it.themes && it.level <= slayer }.map { it.name }
         return (0 until count).mapNotNull {

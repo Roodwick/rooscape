@@ -28,6 +28,17 @@ class RooscapeDgLevelsTest {
         assertEquals(listOf("Unknown"), RooscapeDg.fitting(listOf("Unknown"), 50) { null })
     }
 
+    @Test fun a_room_holds_three_alone_and_one_more_a_member() {
+        assertEquals(listOf(3, 4, 5, 6, 7), (1..5).map { RooscapeDg.mostInRoom(it) })
+        assertEquals(3, RooscapeDg.mostInRoom(0))
+    }
+
+    @Test fun the_room_count_lines_are_in_upstreams_files() {
+        val dir = listOf("src/main/content/minigame/dungeoneering", "server/src/main/content/minigame/dungeoneering").map(::File).firstOrNull { it.isDirectory } ?: return
+        assertTrue("else 1 + rnd.nextInt(most) // Rooscape:" in File(dir, "Monsters.kt").readText())
+        assertTrue("RooscapeDg.mostInRoom(partySize)).withIndex()) { // Rooscape:" in File(dir, "Dungeon.kt").readText())
+    }
+
     @Test fun the_marked_line_is_in_upstreams_file() {
         val f = listOf("src/main/content/minigame/dungeoneering/Monsters.kt", "server/src/main/content/minigame/dungeoneering/Monsters.kt").map(::File).firstOrNull { it.isFile } ?: return
         assertTrue("val names = RooscapeDg.fitting(EVERY_FLOOR + THEMED[theme].orEmpty()" in f.readText())
