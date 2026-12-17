@@ -88,7 +88,8 @@ object Supplies {
                 if (weapons) kit += "${METALS[0]} warhammer" to 1
             }
         }
-        kit += "Heim crab" to (2 + 2 * s.difficulty)
+        val food = false // Rooscape: the food lies on the start room's tables (RooscapeDgStart)
+        if (food) kit += "Heim crab" to (2 + 2 * s.difficulty)
         val tools = (if (s.complexity >= 2) listOf("Novite hatchet", "Tinderbox") else emptyList()) +
             (if (s.complexity >= 3) listOf("Novite pickaxe", "Hammer") else emptyList())
         kit += tools.filter { t -> byName[t]?.let { !beltCovers(p, it) } ?: true }.map { it to 1 }
@@ -122,6 +123,7 @@ object Supplies {
             val id = byName[name] ?: continue
             if (n == 1 && equipSlot(id) != null && RooscapeDg.worn(name)) equip(p, id) else addItemOrDrop(p, id, n) // Rooscape: tools go in the pack, not the weapon slot
         }
+        RooscapeDgStart.give(p, s.complexity) // Rooscape: complexity 1 to 3 packs a set of each style, fitted to the player
     }
 
     private fun equip(p: Player, id: Int) {
