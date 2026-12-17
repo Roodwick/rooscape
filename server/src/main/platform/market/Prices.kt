@@ -22,14 +22,14 @@ object Prices {
     private const val COINS = 995
     private const val NATURE_RUNE = 561
     private const val SEARCH_LIMIT = 20
-    private const val LIST_TTL_MS = 5_000L
 
     private val world get() = GameWorld.settings?.worldId
 
     /** Every tradeable item's id, guide, botBuy, botSell and highAlch: the compact list the wiki and the client cache. */
-    @Volatile private var list: Pair<Long, Map<String, Any?>>? = null
-    fun all(): Map<String, Any?> {
-        list?.takeIf { System.currentTimeMillis() - it.first < LIST_TTL_MS }?.let { return it.second }
+    private val served = RooscapeServeLast(RooscapePrices.MAX_AGE_MS, ::build) // Rooscape: served at once (RooscapePrices)
+    fun all(): Map<String, Any?> = served.get()
+
+    private fun build(): Map<String, Any?> {
         val guides = PriceIndex.allValues()
         val stock = botStock()
         val items = guides.keys.sorted().map { id ->
@@ -37,9 +37,7 @@ object Prices {
             linkedMapOf("id" to id, "guide" to guide, "botBuy" to BotMarket.buys(id, guide, true, stock[id] ?: 0),
                 "botSell" to BotMarket.sells(id, guide, true, stock[id] ?: 0), "highAlch" to ItemDefinition.forId(id).getAlchemyValue(true))
         }
-        val out = mapOf("world" to world, "items" to items)
-        list = System.currentTimeMillis() to out
-        return out
+        return mapOf("world" to world, "items" to items)
     }
 
     val SORTS = listOf("guide", "botBuy", "botSell", "highAlch", "alchProfit", "margin")
