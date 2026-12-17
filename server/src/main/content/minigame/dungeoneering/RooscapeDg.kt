@@ -92,6 +92,15 @@ object RooscapeDg {
     @JvmStatic fun lay(d: Dungeon) = RooscapeDgStart.lay(d)
 
     /**
+     * The bound copies of Daemonheim's elemental staves ("Water staff (b)", 601's 16163-16170, ours + 1400), by the rune
+     * each is endless of, as their unbound staves are (DgSpellbook.STAVES): a staff bound to the player is the same staff.
+     */
+    val BOUND_STAVES = mapOf(19180 to intArrayOf(17569, 17570), 19181 to intArrayOf(17563, 17564), 19182 to intArrayOf(17565, 17566), 19183 to intArrayOf(17567, 17568))
+
+    /** Whether [weapon] is a bound staff endless of [rune]. */
+    @JvmStatic fun boundStaff(rune: Int, weapon: Int): Boolean = BOUND_STAVES[rune]?.contains(weapon) == true
+
+    /**
      * Where the [n]th key (from 0) of a room lies, [first] being the room's key tile: the first there, each further one
      * on an open tile of its own close by in the same room, so keys never lie stacked (wiki Dungeoneering/Rooms: a room
      * holds one or two keys).
