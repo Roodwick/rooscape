@@ -200,8 +200,8 @@ object DungeonGenerator {
         fun under(r: Int, top: Int): Boolean { var c = r; while (c >= 0) { if (c == top) return true; c = parent[c] }; return false }
         fun open(r: Int): Boolean { var c = r; while (parent[c] >= 0) { if (doors[c] is Door.Key || doors[c] == Door.Boss) return false; c = parent[c] }; return true }
         val ok = rooms.filter { !under(it, door) && open(it) }
-        // "one or two keys" a room (Rooms page, 2010-07): a third only where every room in reach has two
-        val free = ok.filter { r -> doors.values.count { it is Door.Key && it.keyRoom == r } < 2 }.ifEmpty { ok }
-        return if (free.isEmpty()) null else free[rnd.nextInt(free.size)]
+        val free = ok.filter { r -> doors.values.none { it is Door.Key && it.keyRoom == r } } // Rooscape (Toddwick 2026-12-17): one key at most on any room's floor, the start room's too
+        if (free.isEmpty()) return RooscapeDgKeys.behindKeys(door, rooms, parent, doors, rnd) // Rooscape: else a keyless room behind other key doors, if the floor stays solvable
+        return free[rnd.nextInt(free.size)]
     }
 }
