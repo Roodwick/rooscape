@@ -88,24 +88,89 @@ object RooscapeDg {
     @JvmStatic fun worn(name: String): Boolean = TOOLS.none { name.endsWith(it) }
     private val TOOLS = listOf("hatchet", "pickaxe", "Hammer", "Tinderbox")
 
-    /** One member's share of the start room: a set of each combat style's first tier, as names and counts. */
-    val TABLE_SET: List<Pair<String, Int>> = listOf("full helm", "platebody", "platelegs", "kiteshield", "warhammer", "longsword").map { "${Supplies.METALS[0]} $it" to 1 } +
-        listOf("coif", "body", "chaps").map { "${Supplies.LEATHERS[0]} $it" to 1 } + listOf("${Supplies.WOODS[0]} shortbow" to 1, "${Supplies.METALS[0]} arrows" to 150) +
-        listOf("hood", "robe top", "robe bottom").map { "${Supplies.CLOTHS[0]} $it" to 1 } +
-        listOf("${Supplies.WOODS[0]} staff" to 1, "Air rune" to 150, "Mind rune" to 100, "Water rune" to 60, "Earth rune" to 60, "Fire rune" to 60)
+    /** The start room's tables, one a style: melee, ranged, magic, then ammunition and runes. */
+    enum class Style { MELEE, RANGED, MAGIC, AMMO }
 
-    /** What the start room holds for a party of [party], at every complexity: a set of each style a member. */
-    @JvmStatic fun table(party: Int): List<Pair<String, Int>> = (1..party.coerceIn(1, 5)).flatMap { TABLE_SET }
+    /**
+     * Each table's room tile in a start template (x, y from its south-west, unturned): the four table pieces either side
+     * of the north-east corner's pillar (x 11 and 12 on the north wall, y 12 and 11 on the east wall). All 100 start
+     * templates (five themes, rooms.json) hold their tables on the same tiles; Toddwick marked these four.
+     */
+    val TABLE_TILES: Map<Style, Pair<Int, Int>> = mapOf(Style.MELEE to (11 to 14), Style.RANGED to (12 to 14), Style.MAGIC to (14 to 12), Style.AMMO to (14 to 11))
 
-    /** Lays [d]'s start room's [table] on the open tiles nearest its middle, one stack a tile, the middle itself left clear. */
+    private val M = Supplies.METALS[0]; private val L = Supplies.LEATHERS[0]; private val C = Supplies.CLOTHS[0]; private val W = Supplies.WOODS[0]
+
+    /** First-tier armour of each style, a piece or two of which a member finds. */
+    val ARMOUR: Map<Style, List<String>> = mapOf(
+        Style.MELEE to listOf("full helm", "chainbody", "platebody", "platelegs", "kiteshield").map { "$M $it" },
+        Style.RANGED to listOf("coif", "body", "chaps", "vambraces").map { "$L $it" },
+        Style.MAGIC to listOf("hood", "robe top", "robe bottom").map { "$C $it" },
+    )
+
+    /** First-tier weapons of each style, one of which a member finds. */
+    val WEAPONS: Map<Style, List<String>> = mapOf(
+        Style.MELEE to listOf("dagger", "longsword", "rapier", "battleaxe", "warhammer", "spear", "maul", "2h sword").map { "$M $it" },
+        Style.RANGED to listOf("$W shortbow", "$W longbow"),
+        Style.MAGIC to listOf("$W staff"),
+    )
+
+    /** A member's ammunition and runes (Toddwick's card, 2026-12-17: 50 arrows, 50 air, 30 mind). */
+    val AMMO: List<Pair<String, Int>> = listOf("$M arrows" to 50, "Air rune" to 50, "Mind rune" to 30)
+
+    /** How often a member finds a second piece of a style's armour: one time in [SECOND_PIECE]. */
+    const val SECOND_PIECE = 4
+
+    /**
+     * What each table holds for a party of [party] (1-5): for every member, one piece of each style's armour (sometimes
+     * two, never the same twice), one of its weapons, and on the last table the arrows and runes.
+     */
+    @JvmStatic fun table(party: Int, rnd: kotlin.random.Random = kotlin.random.Random): Map<Style, List<Pair<String, Int>>> =
+        Style.values().associateWith { st ->
+            (1..party.coerceIn(1, 5)).flatMap {
+                if (st == Style.AMMO) AMMO
+                else ARMOUR.getValue(st).shuffled(rnd).take(if (rnd.nextInt(SECOND_PIECE) == 0) 2 else 1).map { it to 1 } +
+                    (WEAPONS.getValue(st).random(rnd) to 1)
+            }
+        }
+
+    /**
+     * Lays [d]'s start room's [table], each style on its own table. Where a template's tile holds no table (none found
+     * today), that style's share goes on the open tile nearest the room's middle instead.
+     */
     @JvmStatic fun lay(d: Dungeon) {
-        // each kind on a tile of its own, every member's of it together there
-        val kinds = table(d.players.size).groupBy({ it.first }, { it.second }).mapNotNull { (n, cs) -> Supplies.byName[n]?.let { it to cs } }
-        val tiles = (1..14).flatMap { x -> (1..14).map { y -> x to y } }.filter { it != 7 to 7 }
+        val open = (1..14).flatMap { x -> (1..14).map { y -> x to y } }.filter { it != 7 to 7 }
             .sortedBy { (x, y) -> (x - 7) * (x - 7) + (y - 7) * (y - 7) }.map { (x, y) -> d.map.tile(d.layout.start, x, y) }
-            .filter { !Bosses.blocked(it) }
-        kinds.forEachIndexed { i, (id, counts) -> tiles.getOrNull(i)?.let { t -> counts.forEach { c -> DungeonDrops.place(id, c, t) } } }
+            .filter { !Bosses.blocked(it) }.iterator()
+        for ((st, items) in table(d.players.size)) {
+            val (x, y) = TABLE_TILES.getValue(st)
+            val t = d.map.tile(d.layout.start, x, y).takeIf { RegionManager.getObject(it)?.name == "Table" } ?: (if (open.hasNext()) open.next() else continue)
+            items.groupBy({ it.first }, { it.second }).forEach { (n, cs) -> Supplies.byName[n]?.let { id -> DungeonDrops.place(id, cs.sum(), t) } }
+        }
     }
+
+    /**
+     * Where the [n]th key (from 0) of a room lies, [first] being the room's key tile: the first there, each further one
+     * on an open tile of its own close by in the same room, so keys never lie stacked (wiki Dungeoneering/Rooms: a room
+     * holds one or two keys).
+     */
+    @JvmStatic fun keySpot(d: Dungeon, room: Int, first: Location, n: Int): Location {
+        if (n == 0) return first
+        return KEY_STEPS.map { (dx, dy) -> first.transform(dx * n, dy * n, 0) }
+            .firstOrNull { d.map.roomAt(it) == room && !Bosses.blocked(it) && RegionManager.isTeleportPermitted(it) } ?: first
+    }
+    private val KEY_STEPS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1, 1 to 1, -1 to -1, 1 to -1, -1 to 1)
+
+    /**
+     * The most keys a room is picked for while another room the party reaches first has room (the wiki's one or two).
+     * When every such room holds two, a third goes in one of them anyway: the floor keeps all its key doors (upstream's
+     * DungeonLayoutTest counts them), and the keys lie apart (keySpot). On 900 test floors that left 60 with a room of
+     * three, where without the rule 228 had three or more.
+     */
+    const val KEYS_IN_A_ROOM = 2
+
+    /** Of [ok] rooms, those with fewer than [KEYS_IN_A_ROOM] of [doors]' keys, or all of [ok] if none has. */
+    @JvmStatic fun keyRooms(ok: List<Int>, doors: Collection<Door>): List<Int> =
+        ok.filter { r -> doors.count { it is Door.Key && it.keyRoom == r } < KEYS_IN_A_ROOM }.ifEmpty { ok }
 
     /**
      * A floor's monster level for a party whose best combat level is [best]: upstream's factors for the size the dungeon is

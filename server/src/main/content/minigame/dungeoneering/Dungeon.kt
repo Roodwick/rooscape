@@ -138,8 +138,7 @@ class Dungeon(val settings: DungeonSettings, party: List<Player>, val seed: Long
         resources.place(room)
         if (layout.role[room] == RoomRole.PUZZLE) Puzzle.of(plan.getValue(room).template)?.make?.invoke(this, room)?.let { puzzles[room] = it; it.start() }
         // a key lies in the room it was made for, until picked up (it does not fade); placed with the puzzle standing
-        for (d in layout.doors.values) if (d is Door.Key && d.keyRoom == room)
-            DungeonDrops.place(d.obj, 1, keyTile(room))
+        for ((i, d) in layout.doors.values.filterIsInstance<Door.Key>().filter { it.keyRoom == room }.withIndex()) DungeonDrops.place(d.obj, 1, RooscapeDg.keySpot(this, room, keyTile(room), i)) // Rooscape: each key on its own tile
         players.forEach { it.updateSceneGraph(false) }
         DungeonMapView.refresh(this)
     }

@@ -199,7 +199,7 @@ object DungeonGenerator {
     private fun keyRoom(door: Int, rooms: List<Int>, parent: IntArray, doors: Map<Int, Door>, rnd: Random): Int? {
         fun under(r: Int, top: Int): Boolean { var c = r; while (c >= 0) { if (c == top) return true; c = parent[c] }; return false }
         fun open(r: Int): Boolean { var c = r; while (parent[c] >= 0) { if (doors[c] is Door.Key || doors[c] == Door.Boss) return false; c = parent[c] }; return true }
-        val ok = rooms.filter { !under(it, door) && open(it) }
+        val ok = rooms.filter { !under(it, door) && open(it) }.let { RooscapeDg.keyRooms(it, doors.values) } // Rooscape: one or two keys a room, not three
         return if (ok.isEmpty()) null else ok[rnd.nextInt(ok.size)]
     }
 }
