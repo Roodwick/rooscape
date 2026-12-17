@@ -40,10 +40,18 @@ import core.game.world.map.RegionManager
  * And Toddwick's ask of 2026-12-17 to make it as it was: "A party with one person will encounter a maximum of three
  * monsters in a room. This number is increased by one for each additional party member" (the wiki's
  * Dungeoneering/Monsters); every room allowed four whoever came ([mostInRoom]).
+ *
+ * And Toddwick's of the same evening: a thrower troll's axe, thrown as they walked out through its room's door, hit
+ * them on the other side, and auto retaliate set them on the troll in the room behind them, a fight the monster's own
+ * rule calls off (DungeonMonster.isAttackable: fought only from its room), so they walked at the wall for it
+ * ([retaliates] lets the hit land but starts no fight beyond the door).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
     @JvmStatic fun sees(monster: Entity, target: Entity): Boolean = monster.canSelectTarget(target)
+
+    /** Whether [victim], hit by [attacker], fights back: not at a floor's monster it could not fight from where it stands. */
+    @JvmStatic fun retaliates(victim: Entity, attacker: Entity?): Boolean = attacker !is DungeonMonster || attacker.isAttackable(victim, victim.getSwingHandler(false).type, false)
 
     /** The ladder's rotation in the wall on [side] of the boss room: the Strange wall's, a half turn from a door's. */
     @JvmStatic fun ladderRotation(side: Side): Int = (side.ordinal + 3) and 3

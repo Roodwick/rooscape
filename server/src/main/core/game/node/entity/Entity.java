@@ -362,7 +362,7 @@ public abstract class Entity extends Node {
 		if (this instanceof NPC) {
 			((NPC) this).behavior.afterDamageReceived((NPC) this, entity, state);
 		}
-		if (properties.isRetaliating() && !properties.getCombatPulse().isAttacking() && !getLocks().isInteractionLocked() && properties.getCombatPulse().getNextAttack() < GameWorld.getTicks()) {
+		if (properties.isRetaliating() && !properties.getCombatPulse().isAttacking() && !getLocks().isInteractionLocked() && properties.getCombatPulse().getNextAttack() < GameWorld.getTicks() && content.minigame.dungeoneering.RooscapeDg.retaliates(this, entity)) { // Rooscape: not at a floor's monster beyond its room's door
 			if (!getWalkingQueue().hasPath() && !getPulseManager().isMovingPulse() || (this instanceof NPC)) {
 				properties.getCombatPulse().attack(entity);
 			}
