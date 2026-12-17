@@ -96,6 +96,7 @@ object Supplies {
 
     /** Lays the start room's [table] on its tables, any table's tiles in turn. */
     fun lay(d: Dungeon) {
+        if (RooscapeDgStart.lay(d)) return // Rooscape: the start room's tables as Daemonheim's were (RooscapeDgStart)
         val rnd = kotlin.random.Random(d.seed xor 0x7ab1e)
         val base = d.map.roomBase(d.layout.start)
         val tiles = (0 until 16).flatMap { x -> (0 until 16).map { y -> base.transform(x, y, 0) } }
@@ -109,7 +110,7 @@ object Supplies {
     fun kit(p: Player, s: DungeonSettings): List<Pair<String, Int>> {
         val melee = maxOf(getStatLevel(p, Skills.ATTACK), getStatLevel(p, Skills.STRENGTH))
         val ranged = getStatLevel(p, Skills.RANGE); val magic = getStatLevel(p, Skills.MAGIC)
-        val armour = s.complexity <= 3; val weapons = s.complexity <= 2
+        val armour = false; val weapons = false // Rooscape: the start room's tables or each pack hold the gear instead (RooscapeDgStart)
         val kit = ArrayList<Pair<String, Int>>()
         when {
             magic > melee && magic >= ranged -> {
@@ -126,7 +127,8 @@ object Supplies {
                 if (weapons) kit += "${METALS[0]} warhammer" to 1
             }
         }
-        kit += "Heim crab" to (2 + 2 * s.difficulty)
+        val food = false // Rooscape: the food lies on the start room's tables (RooscapeDgStart)
+        if (food) kit += "Heim crab" to (2 + 2 * s.difficulty)
         val tools = TOOLS.take(when (s.complexity) { 1 -> 0; 2 -> 2; else -> 4 })
         kit += tools.filter { t -> byName[t]?.let { !beltCovers(p, it) } ?: true }.map { it to 1 }
         return kit
@@ -161,6 +163,7 @@ object Supplies {
             val id = byName[name] ?: continue
             if (n == 1 && name !in TOOLS && equipSlot(id) != null) equip(p, id) else addItemOrDrop(p, id, n)
         }
+        RooscapeDgStart.give(p, s.complexity) // Rooscape: complexity 1 to 3 packs a set of each style, fitted to the player
     }
 
     private fun equip(p: Player, id: Int) {
