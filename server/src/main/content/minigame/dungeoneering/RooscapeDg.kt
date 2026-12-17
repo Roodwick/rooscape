@@ -91,6 +91,11 @@ object RooscapeDg {
     /** Lays [d]'s start room's tables (RooscapeDgStart, Toddwick's rules of 2026-12-17). */
     @JvmStatic fun lay(d: Dungeon) = RooscapeDgStart.lay(d)
 
+    /** Whether [p] is alive, not dying and not on the way out of the room (a death's wake-up teleport is set): a hit
+     *  queued on one dying, or one woken but not yet moved, lands after they wake at the start room. */
+    @JvmStatic fun breathes(p: core.game.node.entity.player.Player): Boolean =
+        p.isActive && p.skills.lifepoints > 0 && !core.game.node.entity.combat.DeathTask.isDead(p) && p.properties.teleportLocation == null
+
     /**
      * The bound copies of Daemonheim's elemental staves ("Water staff (b)", 601's 16163-16170, ours + 1400), by the rune
      * each is endless of, as their unbound staves are (DgSpellbook.STAVES): a staff bound to the player is the same staff.
