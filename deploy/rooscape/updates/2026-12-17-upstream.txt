@@ -1,0 +1,13 @@
+# Rooscape: what players may notice after the upstream update of 2026-12-17. One line a change; # lines are not posted.
+# Posted to Discord's #updates by deploy/rooscape/updates-post.py, only after Toddwick approved the list.
+icon: quests
+Quests: While Guthix Sleeps, King's Ransom and 16 more fixed, plus 40 Quest Helper guides
+Monsters: 309 kinds fixed (levels, attacks, deaths and drops)
+More than 50 missing shopkeepers and NPCs now stand in the world
+New: TzHaar inner city ores, white rabbit snaring, ogre coffins, Patchy's eyepatch hats
+Dozens of right-click options that did nothing now work
+Dungeoneering: a Mark arrow for your party, and every puzzle room can be finished
+Fixes: stuck after a fade scene, crossbow after a spell, panels stuck on screen, graves
+Login screen: a Discord button that opens Rooscape's Discord
+Account page: see and remove the computers your account is remembered on
+Grand Exchange: totems, malevolent energy, worn Barrows and kegs repriced
