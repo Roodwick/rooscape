@@ -67,6 +67,10 @@ import core.game.world.map.RegionManager
  * the wiki (Dungeoneering/Monsters) has "on complexity 1, a level 100 player rarely meets monsters above about level
  * 60, especially on early floors", and a lone monster of level 100 for a level 95 player. [monsterLevel] follows the
  * party's level, with the floor's size and depth adding a little, as the page has it.
+ *
+ * And the Smuggler's Value: the shop window's value check asked ItemDefinition.hasShopCurrencyValue, which knows coins,
+ * tokkul and tickets but not rusty coins, so he said "This shop will not buy that item." of everything, though he buys
+ * (Shops.kt now asks Smuggler.pays for him, as Shop.getSellPrice does).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
