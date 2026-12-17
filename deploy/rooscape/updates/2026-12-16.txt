@@ -1,0 +1,13 @@
+# Rooscape: what players may notice after the update of 2026-12-16. One line a change; # lines are not posted.
+# Posted to Discord's #updates by deploy/rooscape/updates-post.py, only after Toddwick approved the list.
+icon: dungeoneering
+Dungeoneering: bots wait in the castle's rooms and can join your party
+Dungeoneering: autocast, door aggro, the boss ladder, the ring and two puzzle rooms fixed
+Dungeoneering: Stomp and the Shadow-Forger can be fought in melee
+Dungeoneering: drops on a floor are shared with your party
+Barrows: the chest puzzle stays open while you are attacked
+Rise of the Six: the chest pays its 2013 rewards and charms
+Boss kill counts: everyone who hit the boss gets the kill
+Mac: one download now works on Apple silicon and Intel Macs
+Grand Exchange: bot prices now move with supply and demand, and 121 prices were fixed
+Bank: full-size buttons along the bottom bar
