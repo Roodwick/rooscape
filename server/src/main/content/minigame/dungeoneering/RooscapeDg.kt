@@ -25,6 +25,31 @@ object RooscapeDg {
         p.isActive && p.skills.lifepoints > 0 && !core.game.node.entity.combat.DeathTask.isDead(p) && p.properties.teleportLocation == null
 
     /**
+     * Rooscape (Toddwick, 2026-12-17: mages cast fast, some melee and rangers attack fast): each Daemonheim kind's
+     * swing every so many ticks, from the RS wiki's Attack rate page (its F2P-marked rows are the 2010-era free
+     * Dungeoneering's). Every config had 4, the page's standard rate: right for skeletons, dragons and most bosses,
+     * one or two ticks fast for these. Bosses the page calls random take their own page's rate (Astea Frostweb and the
+     * Necrolord 5; To'Kash and the Gravecreeper 4, the configs'); only the Unholy cursebearer is irregular, 3 to 5.
+     */
+    val ATTACK_TICKS: Map<String, Int> = mapOf(
+        "Forgotten warrior" to 5, "Forgotten ranger" to 5, "Forgotten mage" to 5, "Zombie" to 5, "Necromancer" to 5,
+        "Ice giant" to 5, "Fire giant" to 5, "Mercenary leader" to 5, "Gluttonous behemoth" to 5, "Warped Gulega" to 5,
+        "Hill giant" to 6, "Brute" to 6, "Runebound behemoth" to 6, "Dreadnaut" to 6, "Rammernaut" to 6,
+        "Shadow-Forger Ihlakhizan" to 3, "Yk'Lagor the Thunderous" to 3, "Blink" to 3, "Astea Frostweb" to 5, "Necrolord" to 5,
+    )
+    val RANDOM_TICKS = setOf("Unholy cursebearer")
+
+    /** Npc [name]'s ticks between swings, or null to keep its config's. */
+    @JvmStatic fun attackTicks(name: String?): Int? {
+        val n = name?.trim() ?: return null
+        return when {
+            n in RANDOM_TICKS -> (3..5).random() // its page: usually 4, a tick more or less at random
+            n.startsWith("Ramokee ") -> 6 // the ramokee familiars' page row
+            else -> ATTACK_TICKS[n]
+        }
+    }
+
+    /**
      * The statue bridge laid out across its gap, by theme (Theme.ordinal): Frozen's and Warped's bridges are 634's, held in
      * a pose that stacks the bridge at the near edge, and the cache tool's twin of each (server/tools/cache/src/
      * RooscapeStillBridges.kt, keep the ids in step) is the bridge out and walkable. The other themes' bridges hold no pose.

@@ -34,6 +34,8 @@ class DungeonMonster(id: Int, location: Location?, val dungeon: Dungeon? = null,
         fight?.spawned()
     }
 
+    override fun initConfig() { super.initConfig(); RooscapeDg.attackTicks(name)?.let { properties.attackSpeed = it } } // Rooscape: its kind's attack rate, not every config's 4
+
     override fun getSwingHandler(swing: Boolean): CombatSwingHandler = fight?.handler ?: super.getSwingHandler(swing)
     override fun getAudio(index: Int): core.game.node.entity.player.link.audio.Audio? = RooscapeDgSounds.audio(name, index) ?: super.getAudio(index) // Rooscape: its kind's sounds; none of 601's npcs had any
 
@@ -53,6 +55,7 @@ class DungeonMonster(id: Int, location: Location?, val dungeon: Dungeon? = null,
     override fun handleTickActions() {
         // its victim has left its room: the fight is over
         properties.combatPulse.getVictim()?.let { if (!sameRoom(it)) properties.combatPulse.stop() }
+        if (name in RooscapeDg.RANDOM_TICKS) RooscapeDg.attackTicks(name)?.let { properties.attackSpeed = it } // Rooscape: a random rate, drawn anew
         if (skills.lifepoints > 0 && fight?.tick() == true) return
         if (skills.lifepoints > 0 && name == "Reborn mage") raise()
         super.handleTickActions()
