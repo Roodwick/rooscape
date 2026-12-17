@@ -114,3 +114,34 @@ def test_the_address_is_pasted_never_an_argument_and_nothing_posts_by_itself():
     for f in list(ROOSCAPE.glob("*.sh")) + list(ROOSCAPE.glob("*.txt")) + list((HERE / "host").glob("*")):
         if f.is_file() and f.name != "play-secret.sh":
             assert "play-post" not in f.read_text(errors="replace"), f.name
+
+
+def test_the_rules_message_holds_the_five_rules_word_for_word_with_no_link_mention_or_word_of_ai_play():
+    card = post.rules_card(SITE)
+    assert card["title"] == "Rooscape rules" and card["color"] == post.embeds.GOLD and "timestamp" not in card
+    assert [re.sub(r"^\*\*\d\.\*\* ", "", line) for line in card["description"].split("\n")[2:]] == list(post.RULES)
+    assert len(post.RULES) == 5 and "Do not exploit bugs." in post.RULES
+    assert card["thumbnail"]["url"] == f"{SITE}/icon/item/{post.RULES_ITEM}.png"
+    assert (HERE.parent / "server" / "data" / "academy" / "sprites" / "item" / f"{post.RULES_ITEM}.png").is_file()
+    words = " ".join([card["title"], card["description"], card["footer"]["text"]])
+    assert not WORDS.search(words) and "@" not in words and "http" not in words
+
+
+def test_the_rules_are_posted_once_beside_the_welcome_message_and_each_updates_only_itself(host, capsys):
+    data, asked, state = host
+    assert post.main(["--data", str(data), "--rules", "--show"]) == 0 and asked == []
+    assert "Rooscape rules" in capsys.readouterr().out
+    assert post.main(["--data", str(data), "--rules", "--update"]) == 1 and asked == []
+    assert post.main(["--data", str(data)]) == 0  # the welcome message, as id 777
+    assert post.main(["--data", str(data), "--rules"]) == 0
+    seen = json.loads((data / "play-posted.json").read_text())
+    assert seen["message"] == "777" and seen["rules"]["message"] == "777" and seen["rules"]["channel"] == "42"
+    assert "Rooscape rules" in json.loads(asked[3].data)["embeds"][0]["title"]
+    assert post.main(["--data", str(data), "--rules"]) == 1 and len(asked) == 4
+    assert post.main(["--data", str(data), "--rules", "--update"]) == 0 and asked[5].get_method() == "PATCH"
+    assert post.main(["--data", str(data), "--update"]) == 0
+    assert "Welcome to Rooscape" in json.loads(asked[7].data)["embeds"][0]["title"]
+    seen = json.loads((data / "play-posted.json").read_text())
+    assert "updated" in seen and "updated" in seen["rules"] and seen["rules"]["posted"]
+    out = capsys.readouterr()
+    assert HOOK not in out.out + out.err + (data / "play-posted.json").read_text()
