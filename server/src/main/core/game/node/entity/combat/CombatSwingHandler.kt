@@ -356,7 +356,7 @@ abstract class CombatSwingHandler(var type: CombatStyle?) {
             }
         } else if (entity is NPC) {
             val npc = entity.asNpc()
-            val audio = npc.getAudio(0)
+            val audio = if (npc is content.minigame.dungeoneering.DungeonMonster) content.minigame.dungeoneering.RooscapeDgSounds.attack(npc.name, state.style) else npc.getAudio(0) // Rooscape: a Daemonheim kind's swing sounds as its style does (no grunt before a spell or a shot)
             if (audio != null) playGlobalAudio(entity.location, audio.id)
         }
     }
