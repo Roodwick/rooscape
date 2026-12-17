@@ -70,6 +70,7 @@ fun main(args: Array<String>) {
     editDuelScreens(root, dryRun)
     editShopTabs(root, dryRun)
     editGuides(root, dryRun)
+    editStaffRunes(root, dryRun) // Rooscape: the spellbooks' rune counts know Daemonheim's staves and bound runes (RooscapeStaffRunes.kt)
     editSpots(root, dryRun)
     editVarbits(root, dryRun)
     editQuestList(root, dryRun)

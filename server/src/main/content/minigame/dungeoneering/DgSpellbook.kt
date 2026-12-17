@@ -144,7 +144,7 @@ object DgSpellbook {
     @JvmStatic fun staff(p: Player, rune: Int): Boolean? {
         val staves = STAVES[rune] ?: return null
         val weapon = p.equipment[3] ?: return false
-        return weapon.id in staves
+        return weapon.id in staves || RooscapeDg.boundStaff(rune, weapon.id) // Rooscape: a bound staff is endless runes as its unbound one
     }
 
     /** [spell]'s base XP: a tenth for a combat spell cast from this book (the 2010 wiki). */
