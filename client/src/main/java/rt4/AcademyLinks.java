@@ -11,7 +11,7 @@ import java.net.URI;
  */
 public final class AcademyLinks {
 	/** The community's Discord: the desktop login screen's button opens it. */
-	static final String DISCORD = "https://discord.gg/pMwCrBfNNs";
+	static final String DISCORD = "https://discord.gg/3ayfKjtVEv"; // Rooscape: its own Discord (Toddwick, 2026-12-17)
 
 	private AcademyLinks() {
 	}
