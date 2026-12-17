@@ -61,6 +61,12 @@ import core.game.world.map.RegionManager
  * member at every complexity, armour and a weapon each, to pick from, and the kit in the pack keeps only food and
  * tools. The pages gave every style's gear at complexities 1 and 2 (RuneHQ, 2011.rs, tip.it), armour alone at 3, and
  * from 4 "a small selection" on the start room's tables; Rooscape gives the same basic set at every one ([table], [lay]).
+ *
+ * And Toddwick's check of monster levels the same evening: a floor's level was the party's best combat level capped at
+ * 10 + 3 a floor, so a level 39 met level 7 to 10 monsters on floor 2 and a level 100 met level 5 to 8 on floor 1, where
+ * the wiki (Dungeoneering/Monsters) has "on complexity 1, a level 100 player rarely meets monsters above about level
+ * 60, especially on early floors", and a lone monster of level 100 for a level 95 player. [monsterLevel] follows the
+ * party's level, with the floor's size and depth adding a little, as the page has it.
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
@@ -93,6 +99,19 @@ object RooscapeDg {
             .sortedBy { (x, y) -> (x - 7) * (x - 7) + (y - 7) * (y - 7) }.map { (x, y) -> d.map.tile(d.layout.start, x, y) }
             .filter { !Bosses.blocked(it) }
         kinds.forEachIndexed { i, (id, counts) -> tiles.getOrNull(i)?.let { t -> counts.forEach { c -> DungeonDrops.place(id, c, t) } } }
+    }
+
+    /**
+     * A floor's monster level for a party whose best combat level is [best]: upstream's factors for the size the dungeon is
+     * set for (60% for one, 8% more a player) and complexity (70% at 1, 6% more a step), times the floor's depth (95% on
+     * floor 1 to 120% on 60) and size (small 100%, medium 105%, large 110%). Hard mode asks it for a level 138 party of
+     * five at complexity 6: the floor's most.
+     */
+    @JvmStatic fun monsterLevel(best: Int, s: DungeonSettings): Int {
+        val b = minOf(best, 138)
+        val depth = 0.95 + 0.25 * (s.floor.coerceIn(1, 60) - 1) / 59
+        val size = when (s.size) { DungeonSize.SMALL -> 1.0; DungeonSize.MEDIUM -> 1.05; DungeonSize.LARGE -> 1.1 }
+        return (b * (0.52 + 0.08 * s.difficulty) * (0.64 + 0.06 * s.complexity) * depth * size).toInt().coerceAtLeast(1)
     }
 
     /** The ladder's rotation in the wall on [side] of the boss room: the Strange wall's, a half turn from a door's. */

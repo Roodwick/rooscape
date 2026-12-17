@@ -203,7 +203,7 @@ object Monsters {
      * for five at complexity 6, whoever comes (2013: "All monsters and bosses spawn at their maximum levels").
      */
     fun level(best: Int, s: DungeonSettings): Int = if (s.hard) level(Int.MAX_VALUE, s.copy(difficulty = Floors.MAX_PARTY, complexity = 6, hard = false)) else
-        (minOf(best, 10 + 3 * s.floor) * (0.52 + 0.08 * s.difficulty) * (0.64 + 0.06 * s.complexity)).toInt().coerceAtLeast(1)
+        RooscapeDg.monsterLevel(best, s) // Rooscape: the party's level, not the floor's cap of 10 + 3 a floor (see RooscapeDg.monsterLevel)
 
     /** The definition of [name] nearest [level] (from below where one is), in [theme]'s look, or null if 601 had none. */
     fun pick(name: String, level: Int, theme: Theme? = null): Int? {
