@@ -49,6 +49,10 @@ import core.game.world.map.RegionManager
  * And the gluttonous behemoth, the same evening: it stopped its fight to walk to its carcass and eat, but each hit on it
  * set it fighting back (an npc always retaliates), so it shook between the carcass and its attacker and kept swinging
  * as it ate ([feeding] keeps it at its meal till it stops).
+ *
+ * And a hydra's spit started high above its head: 601's model of it (spot 1488, model 31470) stands 30 to 95 units
+ * off the ground already, and the config gave no start height, so it took the usual 42 (data/configs/npc_configs.json
+ * now gives floors' hydras 0; guard RooscapeDgHydraTest).
  */
 object RooscapeDg {
     /** Whether [monster] itself would pick [target]: the monster's own rule, asked where the engine picks a target. */
