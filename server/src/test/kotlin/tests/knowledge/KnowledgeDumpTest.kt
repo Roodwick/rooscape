@@ -97,6 +97,7 @@ class KnowledgeDumpTest {
         root["skilling"] = skilling()
         root["recipes"] = recipes()
         root["shops"] = codeShops()
+        root["dgDrops"] = dgDrops() // Rooscape: a floor monster's drops, rolled in code, for its wiki page and the Drops panel
         val made = (root["recipes"] as JSONArray).map { it as JSONObject }
         assertTrue(made.any { it["product"] == Items.STEEL_BAR_2353 && it["level"] == 30 && it["station"] == "furnace" }, "steel bar is smelted at 30")
         assertTrue(made.any { it["product"] == Items.RUNE_PLATEBODY_1127 && (it["inputs"] as JSONArray).toString() == "[[${Items.RUNITE_BAR_2363},5]]" }, "rune platebody takes 5 bars")
@@ -104,6 +105,12 @@ class KnowledgeDumpTest {
         assertTrue(worn[content.item.Defenders.DRAGON]?.get("bonuses") == "25,24,23,-3,-2,25,24,23,-3,-2,10,6,0,0,0", "the dragon defender's stats, set at startup")
         assertTrue(worn[content.skill.skillcapes.MaxCape.FIRE_CAPE]?.get("requirements") != null, "the Fire max cape's 99s, set at startup")
         File(out!!).apply { parentFile?.mkdirs() }.writeText(root.toJSONString())
+    }
+
+    /** Rooscape: each Dungeoneering floor npc's drops (RooscapeDgDrops), by npc id: [obj, count, rate] a row. */
+    private fun dgDrops(): JSONObject = JSONObject().apply {
+        for ((npc, rows) in content.minigame.dungeoneering.RooscapeDgDrops.all())
+            this[npc.toString()] = JSONArray().apply { rows.forEach { (item, count, rate) -> add(JSONArray().apply { add(item); add(count); add(rate) }) } }
     }
 
     /** Shops the content runs itself, not shops.json, in shops.json's shape with their currency named and a price each: the Dungeoneering Rewards trader's. */

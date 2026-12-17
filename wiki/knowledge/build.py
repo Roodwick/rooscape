@@ -269,6 +269,7 @@ def build_facts(dump):
     s.stats["objectsPlaced"] = sum(len(v) for v in placed.values())
 
     shops_and_drops(s, shops, items)
+    dg_drops(s, dump)  # Rooscape: Dungeoneering's floor monsters, whose drops are rolled in code
     use_links(s, dump, used_on)
     unhandled_options(s, dump)
     quests(s, dump)
@@ -338,6 +339,20 @@ def shops_and_drops(s, shops, items):
         for np_ in pages:
             if tables:
                 np_["facts"]["dropTables"] = sorted(set(np_["facts"].get("dropTables", [])) | set(tables))
+
+
+def dg_drops(s, dump):
+    """Rooscape: each Dungeoneering floor npc's drops from the dump's "dgDrops" (the server's RooscapeDgDrops: npc id to
+    [obj, count, rate] rows), linked as a drop table's are, so its page and the client's Drops panel show them."""
+    for nid, rows in dump.get("dgDrops", {}).items():
+        np_ = s.of.get(("npc", int(nid)))
+        if not np_:
+            continue
+        s.stats["dgDropTables"] += 1
+        for iid, count, rate in rows:
+            ip = s.of.get(("item", int(iid)))
+            if ip:
+                s.link(np_, "drops", ip, "dropped_by", count=str(count), rate=rate)
 
 
 def use_targets(dump):
