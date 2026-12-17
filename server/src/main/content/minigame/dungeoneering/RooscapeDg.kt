@@ -6,7 +6,8 @@ package content.minigame.dungeoneering
  *
  * Toddwick's floor of 2026-12-17: a bound elemental staff ("Water staff (b)") was no endless rune as its unbound staff is
  * ([boundStaff]); the cache tool's RooscapeStaffRunes makes the spellbook's counts say so. The toxin maze's toxin
- * hit one dying in the maze after they woke in the start room ([breathes]).
+ * hit one dying in the maze after they woke in the start room ([breathes]). The Frozen and Warped statue bridges never
+ * showed across their gap ([stillBridge]).
  */
 object RooscapeDg {
     /**
@@ -22,4 +23,14 @@ object RooscapeDg {
      *  queued on one dying, or one woken but not yet moved, lands after they wake at the start room. */
     @JvmStatic fun breathes(p: core.game.node.entity.player.Player): Boolean =
         p.isActive && p.skills.lifepoints > 0 && !core.game.node.entity.combat.DeathTask.isDead(p) && p.properties.teleportLocation == null
+
+    /**
+     * The statue bridge laid out across its gap, by theme (Theme.ordinal): Frozen's and Warped's bridges are 634's, held in
+     * a pose that stacks the bridge at the near edge, and the cache tool's twin of each (server/tools/cache/src/
+     * RooscapeStillBridges.kt, keep the ids in step) is the bridge out and walkable. The other themes' bridges hold no pose.
+     */
+    val STILL_BRIDGES = mapOf(Theme.FROZEN.ordinal to 65399, Theme.WARPED.ordinal to 65398)
+
+    /** Our loc that statue bridge [bridge] becomes once slid out, or null for one already drawn out. */
+    @JvmStatic fun stillBridge(bridge: Int): Int? = STILL_BRIDGES[Dg.themeOf(bridge)]
 }
