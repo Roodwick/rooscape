@@ -19,13 +19,13 @@ import core.game.node.item.Item
 object Binds {
     const val AMMO = 125
     /** Items bound at once: 2013's ten, twelve with the Hard Daemonheim Tasks' aura. */
-    fun pool(p: Player) = DaemonheimTasks.pool(p)
+    fun pool(p: Player) = active(p) // Rooscape: 2010's binds, as many as the level allows and no pool beyond them (RooscapeDgBinds)
     const val LOADOUTS = 3
     private const val ITEMS = "/save:dg:binds"
     private const val START = "/save:dg:loadout-start"
     private fun loadoutKey(n: Int) = "/save:dg:loadout-$n"
     /** Each ammunition slot's kind and count attributes. */
-    private val AMMO_SLOTS = listOf("/save:dg:bound-ammo" to "/save:dg:bound-ammo-count", "/save:dg:bound-ammo2" to "/save:dg:bound-ammo2-count")
+    private val AMMO_SLOTS = listOf("/save:dg:bound-ammo" to "/save:dg:bound-ammo-count", "/save:dg:bound-ammo2" to "/save:dg:bound-ammo2-count").take(RooscapeDgBinds.AMMO_KINDS) // Rooscape: one kind, as 2010's
 
     /** The bound copies, ours: 601's 15775-16272 shifted. */
     val BOUND = Dg.obj(15775)..Dg.obj(16272)
@@ -50,7 +50,10 @@ object Binds {
 
     fun isAmmo(id: Int): Boolean =ItemDefinition.forId(id)?.name?.let { it.endsWith("rune (b)") || it.contains("arrows") } == true
 
-    fun items(p: Player): List<Int> = p.getAttribute(ITEMS, "").split(',').filter { it.isNotEmpty() }.map { it.toInt() }
+    fun items(p: Player): List<Int> {
+        RooscapeDgBinds.switchOver(p) // Rooscape: 2010's binds take over once
+        return p.getAttribute(ITEMS, "").split(',').filter { it.isNotEmpty() }.map { it.toInt() }
+    }
     /** The bound ammunition, each kind and its count. */
     fun ammo(p: Player): List<Pair<Int, Int>> = AMMO_SLOTS.mapNotNull { (id, count) -> p.getAttribute(id, -1).takeIf { it > 0 }?.let { it to p.getAttribute(count, 0) } }
     private fun saveItems(p: Player, ids: List<Int>) = setAttribute(p, ITEMS, ids.joinToString(","))
@@ -101,7 +104,7 @@ object Binds {
     }
 
     /** The start-with loadout's items, as many as [p]'s level allows. */
-    fun worn(p: Player): List<Int> = loadout(p, start(p)).take(active(p))
+    fun worn(p: Player): List<Int> = items(p).take(active(p)) // Rooscape: every bound item comes, as in 2010 (no loadouts)
 
     /** [p] binds the [item] in their pack: null, or why not. */
     fun bind(p: Player, item: Item): String? {
@@ -109,7 +112,7 @@ object Binds {
         val bound = boundOf[item.id] ?: return "You can't bind that."
         if (isAmmo(bound)) {
             val slot = AMMO_SLOTS.firstOrNull { p.getAttribute(it.first, -1) == bound } ?: AMMO_SLOTS.firstOrNull { p.getAttribute(it.first, -1) <= 0 }
-                ?: return "You already have two kinds of ammunition bound: destroy one first."
+                ?: return RooscapeDgBinds.AMMO_FULL // Rooscape: plainer words
             val have = if (p.getAttribute(slot.first, -1) == bound) p.getAttribute(slot.second, 0) else 0
             val n = minOf(item.amount, AMMO - have)
             if (n <= 0) return "You can't bind more than $AMMO of your ammunition."
@@ -120,7 +123,7 @@ object Binds {
         }
         val have = items(p)
         if (bound in have) return "You already have that item bound."
-        if (have.size >= pool(p)) return "You must destroy a currently bound item before you can bind another."
+        if (have.size >= pool(p)) return RooscapeDgBinds.full(pool(p)) // Rooscape: plainer words
         val starting = loadout(p, start(p))
         if (!p.inventory.remove(Item(item.id, 1))) return null
         p.inventory.add(Item(bound, 1))

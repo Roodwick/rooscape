@@ -54,7 +54,7 @@ class KinshipListeners : InteractionListener, InterfaceListener {
             true
         }
         on(Binds.BOUND.toList().toIntArray(), IntType.ITEM, "destroy") { player, node ->
-            player.dialogueInterpreter.sendDestroyItem(node.id, "The item will be unbound; you will have to bind it again.")
+            player.dialogueInterpreter.sendDestroyItem(node.id, RooscapeDgBinds.DESTROY) // Rooscape: plainer words
             addDialogueAction(player) { p, button -> if (button == 3) Binds.destroy(p, node.id) }
             true
         }

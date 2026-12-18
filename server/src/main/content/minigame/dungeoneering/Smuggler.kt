@@ -129,7 +129,7 @@ class SmugglerListeners : InteractionListener {
             return@on true
         }
         on(Dg.npc(Smuggler.NPC_ID), IntType.NPC, "bind") { player, _ ->
-            if (Dungeon.of(player) != null) BindSetup.open(player)
+            if (RooscapeDgBinds.LOADOUTS && Dungeon.of(player) != null) BindSetup.open(player) // Rooscape: no loadouts, as in 2010 (RooscapeDgBinds)
             return@on true
         }
         onUseWithWildcard(IntType.NPC, { _, with -> with == Dg.npc(Smuggler.NPC_ID) }) { player, used, _ ->

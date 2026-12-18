@@ -318,7 +318,7 @@ class DungeonPartyTest {
         assertTrue(p.inventory.containsItem(Item(bound)))
         val other = Binds.boundOf.keys.first { it != item && !Binds.isAmmo(Binds.boundOf.getValue(it)) }
         p.inventory.add(Item(other))
-        assertNull(Binds.bind(p, p.inventory[p.inventory.getSlot(Item(other))])) // bound, but level 1 takes one item a floor
+        assertEquals(content.minigame.dungeoneering.RooscapeDgBinds.full(1), Binds.bind(p, p.inventory[p.inventory.getSlot(Item(other))])) // Rooscape: level 1's one slot is full, as in 2010
         d.leave(p, false)
         assertFalse(p.inventory.containsItem(Item(bound))) // left behind, as all the floor gave
         Dungeoneering.start(listOf(p), DungeonSettings(1, 1, DungeonSize.SMALL, 1))!!
@@ -334,17 +334,18 @@ class DungeonPartyTest {
             Binds.boundOf.getValue(id)
         }
 
-    @Test fun ten_items_bind_and_an_eleventh_waits_for_one_destroyed() {
-        val p = dungeoneer("pool")
+    // Rooscape: 2010's binds: as many as the level allows, no pool of ten (RooscapeDgBinds)
+    @Test fun five_items_bind_at_120_and_a_sixth_waits_for_one_destroyed() {
+        val p = dungeoneer("pool", level = 120)
         Dungeoneering.start(listOf(p), DungeonSettings(1, 1, DungeonSize.SMALL, 1))!!
         TestUtils.advanceTicks(2, false)
-        val ten = bindSome(p, 10)
-        val eleventh = Binds.boundOf.keys.first { !Binds.isAmmo(Binds.boundOf.getValue(it)) && Binds.boundOf.getValue(it) !in ten }
-        p.inventory.add(Item(eleventh))
-        assertNotNull(Binds.bind(p, p.inventory[p.inventory.getSlot(Item(eleventh))]))
-        Binds.destroy(p, ten[0])
-        assertNull(Binds.bind(p, p.inventory[p.inventory.getSlot(Item(eleventh))]))
-        assertEquals(10, Binds.items(p).size)
+        val five = bindSome(p, 5)
+        val sixth = Binds.boundOf.keys.first { !Binds.isAmmo(Binds.boundOf.getValue(it)) && Binds.boundOf.getValue(it) !in five }
+        p.inventory.add(Item(sixth))
+        assertEquals(content.minigame.dungeoneering.RooscapeDgBinds.full(5), Binds.bind(p, p.inventory[p.inventory.getSlot(Item(sixth))]))
+        Binds.destroy(p, five[0])
+        assertNull(Binds.bind(p, p.inventory[p.inventory.getSlot(Item(sixth))]))
+        assertEquals(5, Binds.items(p).size)
     }
 
     /** The Smuggler's one trade window (tabs in his window, not a chat menu): Trade opens it with
@@ -413,29 +414,16 @@ class DungeonPartyTest {
         d.leave(p, false)
     }
 
-    @Test fun the_smuggler_sets_up_loadouts_and_the_ticked_one_comes_next_floor() {
-        val p = dungeoneer("loadout", level = 20) // two bound items a floor
-        assertTrue("Bind" in NPCDefinition.forId(Dg.npc(content.minigame.dungeoneering.Smuggler.NPC_ID)).options.filterNotNull())
+    // Rooscape: no loadouts, as in 2010: every bound item comes next floor (RooscapeDgBinds)
+    @Test fun every_bound_item_comes_next_floor() {
+        val p = dungeoneer("loadout", level = 50) // three bound items
         val d = Dungeoneering.start(listOf(p), DungeonSettings(1, 1, DungeonSize.SMALL, 1))!!
         TestUtils.advanceTicks(2, false)
-        val (a, b, c) = bindSome(p, 3)
-        assertEquals(listOf(a, b), Binds.loadout(p, 0)) // the first two fill the start-with loadout
-        BindSetup.open(p)
-        assertTrue(p.interfaceManager.hasMainComponent(BindSetup.IFACE))
-        BindSetup.click(p, 26 + 2, 196) // the third bound item's "Loadout 2"
-        BindSetup.click(p, 26 + 0, 196)
-        BindSetup.click(p, 26 + 1, 196) // a third in loadout 2: over level 20's two
-        assertEquals(listOf(c, a), Binds.loadout(p, 1))
-        BindSetup.click(p, 99 + 1, 155) // loadout 2's tick
-        assertEquals(1, Binds.start(p))
+        val three = bindSome(p, 3)
         d.leave(p, false)
         Dungeoneering.start(listOf(p), DungeonSettings(1, 1, DungeonSize.SMALL, 1))!!
         TestUtils.advanceTicks(2, false)
-        fun has(id: Int) = p.inventory.getAmount(id) + p.equipment.getAmount(id) > 0
-        assertEquals(listOf(true, false, true), listOf(a, b, c).map { has(it) })
-        BindSetup.click(p, 105 + 0, 155) // loadout 1's Use: its items now, loadout 2's own back
-        assertEquals(listOf(true, true, false), listOf(a, b, c).map { has(it) })
-        assertEquals(0, Binds.start(p))
+        for (id in three) assertTrue(p.inventory.getAmount(id) + p.equipment.getAmount(id) > 0)
     }
 
     @Test fun the_blood_necklace_hits_a_fighting_neighbour_and_heals_its_wearer() {
@@ -490,16 +478,15 @@ class DungeonPartyTest {
         assertEquals(listOf(1, 1, 20, 50, 90, 120), tests.guide(3355).getValue(2).map { it.first })
     }
 
-    @Test fun two_kinds_of_ammunition_bind_up_to_125_each() {
+    @Test fun one_kind_of_ammunition_binds_up_to_125() { // Rooscape: one kind, as 2010's (RooscapeDgBinds)
         val p = dungeoneer("ammo")
         val (a, b, c) = Binds.boundOf.keys.filter { Binds.isAmmo(Binds.boundOf.getValue(it)) }.take(3)
         val d = Dungeoneering.start(listOf(p), DungeonSettings(1, 1, DungeonSize.SMALL, 1))!!
         TestUtils.advanceTicks(2, false)
         fun bind(id: Int, n: Int): String? { p.inventory.add(Item(id, n)); return Binds.bind(p, p.inventory[p.inventory.getSlot(Item(id))]) }
         assertNull(bind(a, 200)) // 125 of it bound, the rest left as it was
-        assertNull(bind(b, 40))
-        assertNotNull(bind(c, 10)) // a third kind waits for one destroyed
-        assertEquals(listOf(Binds.boundOf.getValue(a) to 125, Binds.boundOf.getValue(b) to 40), Binds.ammo(p))
+        assertEquals(content.minigame.dungeoneering.RooscapeDgBinds.AMMO_FULL, bind(b, 40)) // Rooscape: a second kind waits for the first destroyed
+        assertEquals(listOf(Binds.boundOf.getValue(a) to 125), Binds.ammo(p))
         d.leave(p, false)
         Dungeoneering.start(listOf(p), DungeonSettings(1, 1, DungeonSize.SMALL, 1))!!
         TestUtils.advanceTicks(2, false)

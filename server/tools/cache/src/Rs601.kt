@@ -457,7 +457,7 @@ const val DG_GUIDE_AMMO = "up to 125 of one type of rune or ammunition"
 fun guideRows(d: ByteArray): ByteArray {
     val cs = Cs2(d)
     for (i in 0 until cs.ops.size - 2) {
-        if (cs.ops[i] == 3 && cs.operands[i] == DG_GUIDE_AMMO) cs.operands[i] = "up to 125 each of two types of rune or ammunition"
+        // Rooscape: 601's own "one type" stays, as the server binds one kind (content.minigame.dungeoneering.RooscapeDgBinds)
         if (cs.ops[i] != 0 || cs.ops[i + 1] != 0 || cs.ops[i + 2] != 3) continue
         val obj = cs.operands[i + 1] as Int
         if (obj > RS530_LAST.OBJ) cs.operands[i + 1] = obj + DUNGEONEERING_IDS.objShift!!

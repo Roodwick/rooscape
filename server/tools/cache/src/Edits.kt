@@ -750,7 +750,7 @@ val NPC_EDITS = listOf(
 )
 
 /** [NPC_EDITS] for the npcs the 575 and 601 ports add, applied as the port writes them: the Smuggler's Bind (2013's Bound items setup, content.minigame.dungeoneering.BindSetup). */
-val PORTED_NPC_EDITS get() = listOf(NpcEdit(ids = listOf(11515), option = "Bind"))
+val PORTED_NPC_EDITS get() = listOf<NpcEdit>() // Rooscape: no Bind option, as 2010 had no loadouts (content.minigame.dungeoneering.RooscapeDgBinds)
 
 /**
  * A new NPC at [id], which must be past the cache's last NPC: NPC [from]'s definition (models, animations, size, options)
