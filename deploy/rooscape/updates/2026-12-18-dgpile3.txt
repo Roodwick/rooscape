@@ -1,0 +1,10 @@
+Dungeoneering has 2010's music, with its own battle, calm and boss tracks
+81 new tracks in the music tab, and Daemonheim plays Born to Do This
+Whole Dungeoneering floors are multi-combat, so parties can fight together
+Binds work as in 2010: all bound items come each floor, destroy one to bind more
+You can bind one kind of arrows or runes, and the Smuggler's Bind window is gone
+Your toolbelt is off inside Dungeoneering, and your pack holds the floor's tools
+Ghosts room: more ghosts for bigger parties, at half health, magic does no harm
+Coloured ferrets and pondskaters behave properly and can be solved
+Lodestone room gaps can be jumped, and a stumble sends you back to the start
+The login screen's Discord button now opens on Linux desktops like KDE
