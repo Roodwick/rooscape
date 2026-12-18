@@ -72,6 +72,7 @@ fun main(args: Array<String>) {
     editShopTabs(root, dryRun)
     editGuides(root, dryRun)
     editStaffRunes(root, dryRun) // Rooscape: the spellbooks' rune counts know Daemonheim's staves and bound runes (RooscapeStaffRunes.kt)
+    editDgMusic(root, dryRun) // Rooscape: Daemonheim's music from 634 and its rows in the music tab (RooscapeDgMusic.kt)
     editSpots(root, dryRun)
     editVarbits(root, dryRun)
     editQuestList(root, dryRun)
