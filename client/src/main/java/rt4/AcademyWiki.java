@@ -127,8 +127,8 @@ public final class AcademyWiki {
 		new Thread(() -> {
 			try {
 				java.awt.Desktop.getDesktop().browse(new java.net.URI(url));
-			} catch (Exception e) {
-				System.err.println("wiki: " + url + " not opened: " + e);
+			} catch (Throwable e) {
+				if (!RooscapeBrowse.open(url)) System.err.println("wiki: " + url + " not opened: " + e); // Rooscape: KDE and other desktops without GNOME's libraries
 			}
 		}, "academy-wiki").start();
 	}
