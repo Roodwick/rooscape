@@ -20,7 +20,8 @@ import core.game.system.task.Pulse
  * (ours: the wiki gives each numeral the theme's whole floor range); one keeps playing from room to room while the mood
  * holds, and the next of the set follows when it ends. The end screen plays Dungeon Defeated (unlisted; ours: 634's
  * unnamed 44-second track filed just before the Dungeoneering rows) and unlocks Born to Do This ("unlocks during
- * Dungeoneering"). A player who set the music tab's loop keeps their track (MusicPlayer.play).
+ * Dungeoneering"); Daemonheim's surface plays it too (Toddwick 2026-12-17: 2010 had no surface music, its tracks are 2012's;
+ * music_regions.json, the peninsula's eight squares). A player who set the music tab's loop keeps their track (MusicPlayer.play).
  */
 object RooscapeDgMusic {
     val BATTLE = mapOf(

@@ -59,6 +59,14 @@ class RooscapeDgMusicTest {
         assertTrue("val VARPS = listOf(3910, 3911, 3912)" in tool, "the cache tool's VARPS")
     }
 
+    @Test fun daemonheims_surface_plays_born_to_do_this() {
+        // Toddwick 2026-12-17: the surface had no music in 2010 (its tracks are 2012's); it plays Born to Do This
+        val regions = org.json.simple.parser.JSONParser().parse(File(repo, "server/data/configs/music_regions.json").readText()) as org.json.simple.JSONArray
+        val surface = regions.map { it as org.json.simple.JSONObject }.filter { it["region"].toString().toInt() in listOf(13625, 13626, 13627, 13881, 13882, 13883, 14137, 14138) }
+        assertEquals(8, surface.size)
+        assertTrue(surface.all { it["id"].toString().toInt() == RooscapeDgMusic.BORN_TO_DO_THIS })
+    }
+
     @Test fun the_floor_starts_the_music_and_the_end_screen_ends_it() {
         val src = File(repo, "server/src/main/content/minigame/dungeoneering")
         assertTrue("RooscapeDgMusic.start(this)" in File(src, "Dungeon.kt").readText())
