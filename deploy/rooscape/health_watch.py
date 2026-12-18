@@ -73,6 +73,8 @@ EMERGENCY_WARN_S = 600
 QUIET_FROM, QUIET_TO = (2, 0), (4, 30)  # local time: the host's own maintenance, no emergency restart
 SWAPIN_KB_S = 256        # swap read back in, kB/s over the last hour: programs are waiting on the disk for their memory
 GAME_SWAP_MB = 256       # the game's own memory out in swap: its memory cleaning would have to read it back
+GAME_SWAPIN_KB_S = 64    # "gameswap" also needs swap read back in at this rate through most of the last hour
+SLOW = ("tick", "worst", "lag", "gc")  # and the game slowed: game memory parked in swap alone does not hurt
 MAX_UP_DAYS = 8          # past this the Monday restart was missed
 SUMMARY_AT = (2, 15)     # local, every day: the game's health in short, beside the recap (Mondays: before the restart)
 RESTART = "ssh -t toddserver 'sudo -iu rooscape /home/rooscape/rooscape-src/deploy/rooscape/nightly-restart.sh restart'"
@@ -350,6 +352,17 @@ class View:
             return None
         return (pts[-1][1] - pts[0][1]) / (pts[-1][0] - pts[0][0])
 
+    def steady(self, key: str, at_least: float) -> float | None:
+        """A counter's rise a second over the last hour, when it rose at that rate or more between at least two in three
+        of the hour's looks (not one burst); None otherwise, when the hour is short or the counter went back."""
+        pts = [(s["t"], s[key]) for s in self.hour if s.get(key) is not None]
+        if len(pts) < NEED_NOW or pts[-1][0] <= pts[0][0] or any(b[1] < a[1] for a, b in zip(pts, pts[1:])):
+            return None
+        steps = [(b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(pts, pts[1:]) if b[0] > a[0]]
+        if not steps or 3 * sum(x >= at_least for x in steps) < 2 * len(steps):
+            return None
+        return (pts[-1][1] - pts[0][1]) / (pts[-1][0] - pts[0][0])
+
     def rate(self, key: str, of: list[dict]) -> float | None:
         """The number's sum an hour over the looks given."""
         vals = [s[key] for s in of if s.get(key) is not None]
@@ -477,9 +490,13 @@ def judge(v: View, known: set | None = None) -> list[dict]:
     if (c := v.per_s("swin")) is not None and c >= SWAPIN_KB_S and len(v.hour) >= NEED_NOW:
         add("swap", "warn", "The machine is swapping", f"Memory is being read back in from swap at {c:,.0f} kB/s over the last hour"
             f" ({c * 3600 / 1024:,.0f} MB in all): programs are waiting on the disk for it.")
-    if (c := v.cur("wswap")) is not None and c >= GAME_SWAP_MB:
-        add("gameswap", "warn", "Part of the game's memory is in swap", f"{c:,.0f} MB of the game server's memory is out in swap:"
-            " its memory cleaning has to read it back, which can make ticks slow.")
+    # the game's memory in swap is told only when it hurts: swap read back in through most of the hour while the game
+    # is slow (Toddwick, 2026-12-18: 308 MB in swap with ticks at 23 ms and no lost tick is no problem)
+    slow = [f["key"] for f in out if f["key"] in SLOW]
+    if slow and (c := v.cur("wswap")) is not None and c >= GAME_SWAP_MB and (r := v.steady("swin", GAME_SWAPIN_KB_S)) is not None:
+        add("gameswap", "warn", "Swap is slowing the game", f"{c:,.0f} MB of the game server's memory is out in swap and the machine"
+            f" read swap back in at {r:,.0f} kB/s through the last hour, while the game is slow ({', '.join(slow)}):"
+            " the game is waiting on the disk for its own memory.")
     if (p := v.pair("load")) and p[0] >= max(p[1] * 3, 0.5):
         add("load", "warn", "The machine is busier than normal", f"Load is {100 * p[0]:.0f}% of the cores now, normally {100 * p[1]:.0f}%.")
     disk, rise = last.get("disk"), v.slope("disk", 3 * 86400)

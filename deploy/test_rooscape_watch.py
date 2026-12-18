@@ -98,8 +98,17 @@ def test_errors_threads_and_the_machine():
     assert "swap" in keys(m, week(4, swin=lambda d: int(d * 86400 * 300)))     # 300 kB/s read back in, all the time
     assert "swap" not in keys(m, week(4, swin=lambda d: int(d * 86400 * 30)))  # 30 kB/s: a page now and then
     assert "swap" not in keys(m, week(4, swin=lambda d: 1000 if d < 3.95 else 5))  # the machine restarted: counter went back
-    assert "gameswap" in keys(m, week(4, wswap=lambda d: 72 if d < 3.9 else 600))
     assert "gameswap" not in keys(m, week(4, wswap=lambda d: 72))
+    # the game's memory in swap is told only with steady swap-in while the game is slow (2026-12-18: 308 MB, 196 kB/s, 23 ms)
+    parked = dict(wswap=lambda d: 72 if d < 3.9 else 600, swin=lambda d: int(d * 86400 * 196))
+    assert "gameswap" not in keys(m, week(4, **parked))                                        # ticks normal: says nothing
+    slow = dict(mean=lambda d: 23 if d < 3.9 else 60, lag=lambda d: 2 if d > 3.9 else 0)
+    f = keys(m, week(4, **parked, **slow))["gameswap"]
+    assert f["level"] == "warn" and "600 MB" in f["text"] and "196 kB/s" in f["text"] and "tick" in f["text"]
+    assert "gameswap" not in keys(m, week(4, wswap=lambda d: 600, swin=lambda d: 0, **slow))     # nothing read back: not swap
+    assert "gameswap" not in keys(m, week(4, wswap=lambda d: 72, swin=lambda d: int(d * 86400 * 196), **slow))  # not the game's
+    burst = lambda d: int(d * 86400 * 5) + (500_000 if d > 3.995 else 0)                     # one burst, not steady
+    assert "gameswap" not in keys(m, week(4, wswap=lambda d: 600, swin=burst, **slow))
     assert "load" in keys(m, week(4, load=lambda d: 0.05 if d < 3 else 0.8))
     assert "disk" in keys(m, week(5, disk=lambda d: 60 + 2 * d))
     assert "uptime" in keys(m, week(8.2))
