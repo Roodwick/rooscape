@@ -152,18 +152,31 @@ class ColouredFerrets(dungeon: Dungeon, room: Int) : CritterRoom(dungeon, room) 
         })
     }
 
+    /** Rooscape: each ferret's wait (ticks till it runs) and where the player it saw last stood (RooscapeDgRooms.Ferret). */
+    val watch = List(5) { RooscapeDgRooms.Ferret() }
+
     fun tick() {
         val players = party().mapNotNull { local(it.location) }
         for (k in 0 until 5) {
-            if (home[k]) continue
-            val p = players.firstOrNull { maxOf(kotlin.math.abs(it.first - at[k].first), kotlin.math.abs(it.second - at[k].second)) <= 2 } ?: continue
-            go(k, away(at[k], p, 2, at))
+            if (home[k] || ferrets[k].walkingQueue.isMoving) continue
+            // Rooscape: stepped on, it scatters; seen within two tiles, it waits two ticks, then runs two tiles straight away (RooscapeDgRooms)
+            if (at[k] in players) { scatter(k); continue }
+            RooscapeDgRooms.ferretTick(watch[k], at[k], players)?.let { from -> run(k, RooscapeDgRooms.ferretRun(at[k], from, 2) { t -> free(t) && t !in at.filterIndexed { i, _ -> i != k } }) }
         }
     }
 
-    fun go(k: Int, to: Pair<Int, Int>) {
+    /** Rooscape: [k] runs along [path], settling on the first tile of it that is its own plate. */
+    fun run(k: Int, path: List<Pair<Int, Int>>) {
+        if (path.isEmpty()) return
+        val stop = path.indexOfFirst { it == plates[k] }.let { if (it >= 0) path.take(it + 1) else path }
+        ferrets[k].walkingQueue.reset()
+        for ((x, y) in stop) tile(x, y).let { ferrets[k].walkingQueue.addPath(it.x, it.y) } // tile by tile, round what blocks it
+        go(k, stop.last(), walked = true)
+    }
+
+    fun go(k: Int, to: Pair<Int, Int>, walked: Boolean = false) {
         at[k] = to
-        move(ferrets[k], to)
+        if (!walked) move(ferrets[k], to)
         if (to != plates[k]) return
         home[k] = true
         ferrets[k].transform(Dg.npc634(FERRETS[k] + 1))
@@ -171,11 +184,17 @@ class ColouredFerrets(dungeon: Dungeon, room: Int) : CritterRoom(dungeon, room) 
         if (home.all { it }) solve()
     }
 
+    /** Rooscape: two or three tiles a random way, settling on its plate if it crosses it. */
+    private fun scatter(k: Int) {
+        watch[k].reset()
+        run(k, RooscapeDgRooms.ferretRun(at[k], null, 2 + rnd.nextInt(2), java.util.Random(rnd.nextLong())) { t -> free(t) && t !in at.filterIndexed { i, _ -> i != k } })
+    }
+
     fun scare(p: Player, n: NPC) {
         val k = ferrets.indexOf(n)
         if (k < 0 || home[k]) return
         animate(p, SCARE)
-        go(k, away(at[k], null, 2 + rnd.nextInt(2), at))
+        scatter(k) // Rooscape: as stepping on it
     }
 
     companion object {
@@ -198,6 +217,9 @@ class Pondskaters(dungeon: Dungeon, room: Int) : CritterRoom(dungeon, room) {
     val water = ArrayList<Pair<Int, Int>>()
     val at = ArrayList<Int>()
     private var tick = 0
+    /** Rooscape: the pond's middle four, south-west first (the key's), where the four gather; whether they are gathered now. */
+    var middle: List<Pair<Int, Int>> = emptyList(); private set
+    var gathered = true; private set
 
     override fun start() {
         for (s in locs(LEDGE)) {
@@ -206,41 +228,56 @@ class Pondskaters(dungeon: Dungeon, room: Int) : CritterRoom(dungeon, room) {
             val dx = 15 - 2 * x; val dy = 15 - 2 * y
             water += if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) x + Integer.signum(dx) to y else x to y + Integer.signum(dy)
         }
-        val order = water.indices.shuffled(java.util.Random(rnd.nextLong()))
+        // Rooscape: they spawn as a square of four in the pond's middle, the key's always south-west, and spread out from there
+        middle = RooscapeDgRooms.pondMiddle(locs(LEDGE).mapNotNull { local(it.location) })
         for (k in 0 until minOf(4, water.size)) {
-            at += order[k]
-            skaters += critter(Dg.npc634(if (k == 0) KEY else PLAIN), water[order[k]]).also { it.isWalks = false }
+            at += -1
+            skaters += critter(Dg.npc634(if (k == 0) KEY else PLAIN), middle[k]).also { it.isWalks = false }
         }
         GameWorld.Pulser.submit(object : Pulse(1) {
             override fun pulse(): Boolean {
                 if (solved) return true
-                if (++tick % SKATE == 0) skate()
-                if (rnd.nextInt(8) == 0) skaters.random().let { animate(it, Dg.seq(YAWN)) }
+                cycle(++tick % RooscapeDgRooms.SKATE_CYCLE)
                 return false
             }
         })
     }
+
+    /** Rooscape: one turn of the cycle: gathered, the key's yawns; then they swim out to the edges, about, and back. */
+    private fun cycle(t: Int) {
+        when {
+            t == 0 -> { gathered = true; for (k in skaters.indices) { at[k] = -1; swim(k, middle[k]) } }
+            t < RooscapeDgRooms.GATHER -> if (t % 3 == 1 && !skaters[0].walkingQueue.isMoving) animate(skaters[0], Dg.seq(YAWN)) // only the key's yawns, the key on its tongue
+            t == RooscapeDgRooms.GATHER || (t > RooscapeDgRooms.GATHER && t % SKATE == 0) -> { gathered = false; skate() }
+        }
+    }
+
+    private fun swim(k: Int, to: Pair<Int, Int>) = move(skaters[k], to) // swims there, as a skater does: never a jump
 
     private fun skate() {
         for (k in skaters.indices) {
             val free = water.indices.filter { it !in at }
             if (free.isEmpty()) return
             at[k] = free[rnd.nextInt(free.size)]
-            skaters[k].properties.teleportLocation = tile(water[at[k]].first, water[at[k]].second)
+            swim(k, water[at[k]])
         }
     }
 
     fun catch(p: Player, n: NPC) {
         val k = skaters.indexOf(n)
         if (k < 0 || solved) return
+        // Rooscape: a pondskater is caught only within two tiles of where you stand (the wiki's "from two tiles away")
+        if (p.location.getDistance(n.location) > RooscapeDgRooms.CATCH_RANGE) { sendMessage(p, "The pondskater is too far away to catch."); return }
         if (!has(p, "Fly fishing rod", "catch a pondskater") || !can(p, Skills.FISHING, "catch a pondskater")) return
         animate(p, CAST)
         if (k != 0) {
+            n.sendChat("Yum!") // Rooscape: it bites, and swims on
             sendMessage(p, "This pondskater has no key, and it bites you.")
             impact(p, maxOf(1, p.skills.maximumLifepoints / 20))
             return
         }
         xp(p, Skills.FISHING)
+        skaters.forEach { it.walkingQueue.reset() } // the seals fail: they stop where they are
         solve()
     }
 

@@ -150,6 +150,7 @@ object Supplies {
 
     /** Whether [p]'s toolbelt holds a tool that stands for the floor's [id] (Toolbelt.holds asks, so every check finds it). */
     fun beltCovers(p: Player, id: Int): Boolean {
+        if (!RooscapeDgFloor.TOOLBELT) return false // Rooscape: no toolbelt on a floor, as in 2010 (RooscapeDgFloor)
         if (id !in Dg.DUNGEON_OBJS) return false
         val (belt, level) = beltTwins[id] ?: return false
         return belt.any { (SkillingTool.forId(it)?.level ?: 0) >= level && Toolbelt.holds(p, it) }

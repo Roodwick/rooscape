@@ -49,20 +49,22 @@ class GhostsPuzzle(dungeon: Dungeon, room: Int) : FightRoom(dungeon, room) {
 
     override fun start() {
         val id = Monsters.pick("Ghost", dungeon.monsterLevel) ?: return solve()
-        for ((x, y) in SPOTS) spawn(id, x, y) { GhostFight(it) }
+        for ((x, y) in RooscapeDgRooms.ghostSpots(SPOTS, dungeon.partySize) { x, y -> near(x, y) }) spawn(id, x, y) { GhostFight(it) } // Rooscape: three and one a member, at most eight (RooscapeDgRooms)
         possess(monsters[rnd.nextInt(monsters.size)])
         GameWorld.Pulser.submit(object : Pulse(1) {
             override fun pulse(): Boolean {
                 if (solved) return true
-                if (++moved >= MOVE) monsters.filter { alive(it) && it != spirit }.randomOrNull()?.let { possess(it) }
+                if (++moved >= MOVE) monsters.filter { alive(it) && it != spirit }.randomOrNull()?.let { spirit?.let { left -> RooscapeDgRooms.spiritLeaves(left) }; possess(it) } // Rooscape: the ghost it leaves heals
                 return false
             }
         })
     }
 
     fun possess(g: DungeonMonster) {
+        val from = spirit
         spirit = g
         moved = 0
+        if (from != null && from.isActive) RooscapeDgRooms.spiritFlies(from, g) else // Rooscape: the spirit is seen flying to its next ghost
         g.graphics(Graphics(Dg.spot(SPIRIT)))
     }
 
@@ -71,6 +73,8 @@ class GhostsPuzzle(dungeon: Dungeon, room: Int) : FightRoom(dungeon, room) {
 
     inner class GhostFight(npc: DungeonMonster) : BossFight(npc) {
         override fun hit(state: BattleState) { if (npc != spirit) state.neutralizeHits() }
+        override fun spawned() = RooscapeDgRooms.halfLife(npc) // Rooscape: half the health of Occult's ghosts
+        override fun formatHit(state: BattleState, hit: Double): Double = RooscapeDgRooms.ghostHit(state, hit) // Rooscape: their magic does no harm, their melee does
         override fun died() {
             val left = monsters.filter { it != npc && alive(it) }
             if (left.isEmpty()) { solve(); return }

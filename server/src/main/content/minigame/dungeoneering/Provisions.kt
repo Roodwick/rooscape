@@ -110,10 +110,7 @@ object Provisions {
         submitWorldPulse(object : Pulse(Random.nextInt(100, 200)) {
             override fun pulse(): Boolean { RegionManager.getObject(l.x, l.y, l.z, fire.id)?.let { SceneryBuilder.remove(it) }; return true }
         })
-        for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
-            val to = l.transform(dx, dy, 0)
-            if (RegionManager.getClippingFlag(to) == 0) { forceWalk(p, to, "smart"); break }
-        }
+        RooscapeDgFloor.stepOff(p) // Rooscape: off the fire as on the surface; the tinderbox's lock had kept this step from being taken
     }
 
     /** Cooks [p]'s raw [raw601] on [s], one every four ticks, until none is left or [p] does something else. */
